@@ -28,11 +28,21 @@ Tailscale 是这些设备之间的私人走廊。不用在路由器上开端口�
 3. **Mac（3 分钟）。** 运行 `bash vibe-mesh-setup/scripts/mac-setup.sh`，然后 `ssh rtx-wsl`。
 4. **手机（2 分钟）。** 安装 Tailscale，打开 `tailscale serve` 给出的驾驶舱地址。
 
+完整 25 分钟手册：[`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) · [English](docs/START-HERE.md)
+
 卡住了？把 [`vibe-mesh-setup/AI-SETUP-HELPER-PROMPT.md`](vibe-mesh-setup/AI-SETUP-HELPER-PROMPT.md) 整段贴给任意 AI 助手。
 
 **Tailscale 规则：** 一台机器只留一个 Tailscale。Windows 已经装了，就不要在 WSL 里再开一份。
 
 ## 安装 `jubit`
+
+不必先装 Rust：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh
+```
+
+或从源码编译：
 
 ```bash
 cargo build --release
@@ -40,14 +50,23 @@ sudo install -m 755 target/release/jubit /usr/local/bin/jubit
 jubit doctor
 ```
 
-把 `vibe.toml.example` 复制成 `vibe.toml`，改成你的文件夹分区。
+然后在你的应用仓库里：
+
+```bash
+jubit init                 # 生成 vibe.toml、.vibe/、AGENTS.md
+jubit init --install-hooks # 合并助手 hook，不删你原来的配置
+jubit up                   # 预检、手机地址、ASCII 二维码、启动驾驶舱
+```
 
 ## 每天会用的命令
 
 ```bash
 jubit doctor                 # 健康报告，可直接贴给助手
+jubit init                   # 初始化这个仓库
+jubit up                     # 启动驾驶舱并打印手机二维码
 jubit wt hud --lane ui       # 新工作树 + tmux 助手（Mac 睡眠也不丢）
 jubit status                 # ⚙️ 工作中  🟡 卡住  🟢 可预览
+jubit logs hud               # 看 tmux 最后几行，弄清为什么卡住
 jubit reply hud "用蓝色按钮"
 jubit set ready -m "HUD 已对齐截图" --preview http://127.0.0.1:3000
 jubit serve                  # 驾驶舱 http://127.0.0.1:7878
@@ -59,7 +78,7 @@ jubit serve                  # 驾驶舱 http://127.0.0.1:7878
 tailscale serve --bg 7878
 ```
 
-然后在 iPhone / iPad 打开 `https://<机器名>.<tailnet>.ts.net`。
+然后在 iPhone / iPad 打开 `https://rtx-wsl.tailnet-name.ts.net`。
 
 ## 用订阅登录（不要用 API Key 顶替）
 
@@ -77,6 +96,17 @@ Claude 注意：
 - 订阅用法请避免 `claude --bare`。bare 模式不会读取 setup-token 登录。
 
 各助手 hook 配置见 [`docs/HOOKS.md`](docs/HOOKS.md)。
+
+## 手册
+
+| 手册 | 内容 |
+| --- | --- |
+| [`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) | 25 分钟从零到舰队 |
+| [`docs/START-HERE.md`](docs/START-HERE.md) | 同一手册英文版 |
+| [`docs/SUBSCRIPTIONS.md`](docs/SUBSCRIPTIONS.md) | 各助手订阅登录、计费和名额表 |
+| [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`、两部手机、iPad、云主机、Herdr |
+| [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | 办公室经理流程和 20 秒提示词 |
+| [`docs/HOOKS.md`](docs/HOOKS.md) | Hook 复制粘贴配置 |
 
 ## 分区和 20 秒提示词
 

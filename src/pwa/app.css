@@ -114,6 +114,30 @@ h2 { font-size: 0.95rem; margin: 18px 0 10px; color: var(--muted); font-weight: 
 }
 .preview { margin-top: 12px; }
 
+.peek { margin-top: 10px; }
+.peek summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 650;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.peek-body {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  max-height: 220px;
+}
+
 .quiet .card { padding: 10px 12px; opacity: 0.86; }
 .empty { color: var(--muted); font-size: 0.92rem; padding: 4px 2px 8px; }
 

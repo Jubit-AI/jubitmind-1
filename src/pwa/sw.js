@@ -1,4 +1,4 @@
-const CACHE = "jubitmind-cockpit-v1";
+const CACHE = "jubitmind-cockpit-v2";
 const SHELL = ["/", "/app.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

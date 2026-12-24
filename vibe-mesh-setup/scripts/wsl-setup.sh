@@ -73,9 +73,10 @@ if need_cmd jubit; then
   jubit doctor || true
 else
   echo
-  echo "jubit is not on PATH yet. From the repo root:"
-  echo "  cargo build --release && sudo install -m 755 target/release/jubit /usr/local/bin/jubit"
-  echo "Then run: jubit doctor"
+  echo "jubit is not on PATH yet. Install the release binary:"
+  echo "  curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh"
+  echo "Or from the repo root: cargo build --release && sudo install -m 755 target/release/jubit /usr/local/bin/jubit"
+  echo "Then run: jubit init && jubit doctor && jubit up"
 fi
 
 echo

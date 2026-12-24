@@ -165,10 +165,10 @@ fn map_agy(event: &str, payload: &Value) -> AgentState {
 fn map_opencode(event: &str, payload: &Value) -> AgentState {
     let ty = json_str(payload, &["type"]).unwrap_or_else(|| event.to_string());
     match ty.as_str() {
-        "session.idle" => AgentState::Ready,
+        "session.idle" | "session.execution.succeeded" => AgentState::Ready,
         "permission.asked" => AgentState::Blocked,
         _ => match event {
-            "session.idle" => AgentState::Ready,
+            "session.idle" | "session.execution.succeeded" => AgentState::Ready,
             "permission.asked" => AgentState::Blocked,
             _ => AgentState::Working,
         },
@@ -345,6 +345,14 @@ mod tests {
                 &json!({"type":"permission.asked"})
             ),
             AgentState::Blocked
+        );
+        assert_eq!(
+            map_event(
+                HookAgent::OpenCode,
+                "session.execution.succeeded",
+                &json!({"type":"session.execution.succeeded"})
+            ),
+            AgentState::Ready
         );
     }
 

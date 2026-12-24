@@ -5,7 +5,7 @@ This repo uses **lanes** so 8–16 coding agents can work at the same time witho
 1. Read `vibe.toml`. Each `[[lanes]]` entry owns a folder list (`paths`) and a `max_slots` cap.
 2. Start work with `jubit wt <task> --lane <lane>`. Jubit refuses a new worktree when that lane is already full.
 3. Stay inside your lane folders. Do not edit another lane's paths.
-4. Write status with `jubit set working|blocked|ready -m "plain summary"`.
+4. Self-report with `jubit set working|blocked|ready -m "plain summary"`.
 5. When blocked, wait. The human replies from the phone cockpit; your tmux session stays alive.
 
 The 20-second prompt contract:
