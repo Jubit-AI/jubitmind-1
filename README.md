@@ -2,9 +2,7 @@
 
 Run **8–16 AI coding agents** on the subscriptions you already pay for — Claude Code, Codex CLI, Grok Build, Antigravity (`agy`), and OpenCode — from a Windows GPU box, a MacBook, an iPad, and two phones.
 
-Simple is beauty: one Rust binary, a quiet phone cockpit, and a 25-minute setup. No Electron app, no extra cloud, no networking degree.
-
-The February 2026 audit app is preserved at git tag `archive/v0.79-audit-app`.
+Simple is beauty: one Rust binary, a quiet phone cockpit, and a 25-minute setup.
 
 [中文说明](README.zh-CN.md)
 
