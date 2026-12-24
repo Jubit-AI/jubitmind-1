@@ -38,7 +38,29 @@ MacBook 优先手册：[`docs/MACBOOK-FIRST-HUB.zh-CN.md`](docs/MACBOOK-FIRST-HU
 
 ## 安装 `jubit`
 
-不必先装 Rust：
+不必先装 Rust。按这台电脑选择安装方式。
+
+**Windows 打包 zip（下载、解压、双击）：**
+
+1. 打开 [GitHub Releases](https://github.com/M1zwell/jubitmind/releases/latest)，下载 `jubit-v*-x86_64-pc-windows-msvc.zip`。
+2. 解压。
+3. 依次双击 `1-Check-Setup.bat`、`2-Apply-Setup.bat`、`3-Start-JubitMind.bat`。
+
+**Windows 一行安装（PowerShell）：**
+
+```powershell
+irm https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.ps1 | iex
+```
+
+安装器会把 `jubit.exe` 放到 `%LOCALAPPDATA%\Programs\JubitMind`，并加入用户 `PATH`。只检查不安装：`.\install.ps1 -Check`。指定版本：`.\install.ps1 -Version v1.3.0`。
+
+**macOS 打包 tar（下载、解开、双击）：**
+
+1. Apple Silicon 下载 `jubit-v*-aarch64-apple-darwin.tar.gz`，Intel 下载 `jubit-v*-x86_64-apple-darwin.tar.gz`。
+2. 解开并打开该文件夹。
+3. 依次双击 `1-Check-Setup.command`、`2-Apply-Setup.command`、`3-Start-JubitMind.command`。
+
+**macOS / Linux / WSL 一行安装：**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh
