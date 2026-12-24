@@ -10,8 +10,6 @@ The following names, logos, and brands are trademarks of **Jubit AI** and are
 | **Jubit** | Word mark | Jubit AI |
 | **Jubit AI** | Word mark | Jubit AI |
 | **JubitMind** | Word mark / product name | Jubit AI |
-| **ChatAB** | Product name | Jubit AI |
-| **ChatLab** | Product name | Jubit AI |
 | Jubit logo and brand assets | Logo / design mark | Jubit AI |
 
 ## What You CAN Do
@@ -25,39 +23,36 @@ the **source code**. You are free to:
 - Credit the original project: _"Based on JubitMind by Jubit AI"_ or
   _"Powered by JubitMind"_
 - Use the trademark names in factual, descriptive, or comparative contexts
-  (e.g., _"compatible with JubitMind"_, _"an alternative to ChatAB"_)
+  (e.g., _"compatible with JubitMind"_)
 
 ## What You CANNOT Do Without Written Permission
 
 You may **not** use the reserved trademarks listed above to:
 
-1. **Brand your derivative work** as "JubitMind", "ChatAB", "ChatLab", or any
-   name containing "Jubit" — this includes product names, domain names, app
-   store listings, and marketing materials
+1. **Brand your derivative work** as "JubitMind" or any name containing
+   "Jubit" — this includes product names, domain names, app store listings,
+   and marketing materials
 2. **Imply official endorsement** or affiliation with Jubit AI when none exists
 3. **Use the Jubit logo** or brand assets in your project's UI, documentation,
    or promotional materials
-4. **Register domain names** containing "Jubit", "JubitMind", "ChatAB", or
-   "ChatLab"
+4. **Register domain names** containing "Jubit" or "JubitMind"
 
 ## How to Rename a Fork
 
 If you create a derivative work, you must:
 
-1. **Choose a different product name** that does not contain "Jubit", "ChatAB",
-   or "ChatLab"
+1. **Choose a different product name** that does not contain "Jubit"
 2. **Replace the Jubit logo** with your own branding
-3. **Update the application title** in the sidebar, page titles, and metadata
+3. **Update the application title** in the CLI help, cockpit title, and docs
 4. **Keep the NOTICE file** intact (required by Apache 2.0) — this preserves
    the attribution to Jubit AI without implying your fork IS JubitMind
 
 ### Example
 
 ```
-OK:     "MyAuditTool — based on JubitMind (Apache 2.0)"
+OK:     "Fleet Desk — based on JubitMind (Apache 2.0)"
 OK:     "Forked from github.com/M1zwell/jubitmind"
 NOT OK: "JubitMind Pro" or "JubitMind Enterprise"
-NOT OK: "ChatAB Open Source Edition"
 NOT OK: "Jubit Dashboard"
 ```
 
@@ -89,5 +84,4 @@ partnership, integration, or co-branded product), contact:
 | Say "based on JubitMind" | Apache 2.0 (granted) | No |
 | Name your fork "JubitMind ___" | Apache 2.0 (granted) | **Yes** |
 | Use the Jubit logo | N/A | **Yes** |
-| Name your product "ChatAB" / "ChatLab" | N/A | **Yes** |
 | Register a "jubit" domain | N/A | **Yes** |

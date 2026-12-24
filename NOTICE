@@ -14,8 +14,6 @@ by the Apache 2.0 license. See TRADEMARKS.md for the full trademark policy.
 
   - "Jubit" and "Jubit AI"
   - "JubitMind"
-  - "ChatAB"
-  - "ChatLab"
   - The Jubit logo and associated brand assets
 
 You may use these names only to give credit to the original project (e.g.,
@@ -29,15 +27,13 @@ THIRD-PARTY NOTICES
 
 This software uses the following open-source libraries:
 
-  - React (MIT License) - Copyright Meta Platforms, Inc.
-  - Vite (MIT License) - Copyright Evan You
-  - Express (MIT License) - Copyright TJ Holowaychuk & contributors
-  - Tailwind CSS (MIT License) - Copyright Tailwind Labs, Inc.
-  - Lucide Icons (ISC License) - Copyright Lucide contributors
-  - Monaco Editor (MIT License) - Copyright Microsoft Corporation
-  - Recharts (MIT License) - Copyright recharts contributors
-  - Electron (MIT License) - Copyright GitHub Inc.
-  - TanStack Query (MIT License) - Copyright Tanner Linsley
+  - clap (MIT OR Apache-2.0) - Copyright clap contributors
+  - serde / serde_json (MIT OR Apache-2.0) - Copyright serde contributors
+  - tokio (MIT) - Copyright Tokio contributors
+  - axum (MIT) - Copyright axum contributors
+  - chrono (MIT OR Apache-2.0) - Copyright chrono contributors
+  - reqwest (MIT OR Apache-2.0) - Copyright reqwest contributors
+  - toml (MIT OR Apache-2.0) - Copyright toml contributors
 
-Full license texts for dependencies are available in their respective
-node_modules directories.
+Full license texts for dependencies are available in the Cargo registry
+sources for the versions pinned in Cargo.lock.
