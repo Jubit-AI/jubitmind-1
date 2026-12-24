@@ -2,7 +2,7 @@
 
 This page is how the cockpit leaves the RTX desk and shows up on phones, iPad, and machines that are not in your house.
 
-Start with [`START-HERE.md`](START-HERE.md) if Tailscale is not up yet. If Clash, WARP, Screen Time, or a corporate VPN is in the path, read [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) before opening phone URLs.
+Start with [`START-HERE.md`](START-HERE.md) if Tailscale is not up yet. The MacBook-first bridges (Herdr SSH, Remote-SSH, SMB, Moonlight) are in [`MACBOOK-FIRST-HUB.md`](MACBOOK-FIRST-HUB.md). If Clash, WARP, Screen Time, or a corporate VPN is in the path, read [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) before opening phone URLs.
 
 ---
 
@@ -108,6 +108,16 @@ Headless agents can bake and export, but a human still needs the Blender 5.2 GUI
 Moonlight is a viewer. Approvals still go through the JubitMind cockpit (Blocked / Ready).
 
 ---
+
+## Approve and Go — phones stay light
+
+Away from the desk, install only what you need over Tailscale:
+
+1. Herdr Mobile or the JubitMind cockpit Home Screen icon — Blocked / Ready only.
+2. Grok Build + ChatGPT (Codex) — dictate a 20-second task or tap Approve.
+3. GitHub Mobile + Safari — Vercel preview or `http://rtx-wsl:8082` on real iOS glass.
+
+Leave terminals and repo checkouts on the MacBook and `rtx-wsl`.
 
 ## Three screens, three jobs
 

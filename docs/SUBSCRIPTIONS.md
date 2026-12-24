@@ -2,9 +2,20 @@
 
 JubitMind is built so 8–16 coding agents share the **flat monthly plans** on your accounts. This page is the billing and sign-in manual. Copy the commands. Do not paste API keys into the engine room unless you *want* pay-as-you-go charges.
 
-Related: [`START-HERE.md`](START-HERE.md) · [`HOOKS.md`](HOOKS.md) · [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md) · [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
+Related: [`START-HERE.md`](START-HERE.md) · [`MACBOOK-FIRST-HUB.md`](MACBOOK-FIRST-HUB.md) · [`HOOKS.md`](HOOKS.md) · [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md) · [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
 
 `jubit doctor` and `jubit init` detect two rosters on `PATH`. Nothing in `vibe.toml` stores secrets.
+
+## Your subscriptions stay on your devices
+
+JubitMind cooperates with the plans you already pay for. It is an integration tool. It does not warehouse vendor passwords, proxy logins through a JubitMind server, or copy tokens into git.
+
+- Sign in on the machine that will run the work: MacBook apps for the daily cockpit, `rtx-wsl` CLIs for overnight worktrees, phone apps only to approve a device-auth code.
+- Sessions stay in each vendor’s own store: macOS keychain / app data, `~/.codex`, `~/.grok`, `~/.claude`, and the matching phone app.
+- Type credentials on **your** hardware. Do not paste tokens into chat, issues, `vibe.toml`, or a cloud helper.
+- A remote helper can prepare scripts. It cannot read your Mac keychain or your phone. Complete login later, locally.
+
+Device-auth is the safe bridge for a headless RTX box: the CLI prints a URL and code; you approve it on the Mac or phone that already holds the subscription.
 
 | Roster | Binaries |
 | --- | --- |

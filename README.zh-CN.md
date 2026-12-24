@@ -2,22 +2,26 @@
 
 用你已经在付的订阅，同时跑 **8–16 个 AI 编程助手**：Claude Code、Codex CLI、Grok Build、Antigravity（`agy`）、OpenCode。设备可以是 Windows GPU 主机、MacBook、iPad 和两部手机。
 
+JubitMind 只负责整合。厂商登录留在**你的** Mac、**你的** RTX Ubuntu 或**你的**手机上。这个仓库不保存这些会话。
+
 简单即美：一个 Rust 程序、一个安静的手机驾驶舱、大约 25 分钟装完。不需要成为网络专家。
 
 [English](README.md)
 
-## 办公室（中心 + 外围）
+## 办公室（MacBook 优先的中心辐射）
 
 | 设备 | 角色 |
 | --- | --- |
-| **Windows RTX 主机** | 机房。WSL2 + Ubuntu 24.04 跑助手。 |
-| **MacBook** | 办公桌。SSH 进去查看、指挥。 |
+| **MacBook** | 唯一日常驾驶舱。编码界面、Diff、品味检查、调度助手。 |
+| **Windows RTX 主机** | 无头 GPU + 大容量保险库。WSL2 跑重活助手。 |
 | **iPad mini** | 雷达。一直开着驾驶舱。 |
 | **iPhone A** | 语音指挥。助手卡住时直接口述回复。 |
 | **iPhone B** | 真机验收。打开预览链接。 |
 | **GL.iNet Comet IP-KVM** | 可选急救通道。主机没画面时用。 |
 
 Tailscale 是这些设备之间的私人走廊。不用在路由器上开端口。
+
+MacBook 优先手册：[`docs/MACBOOK-FIRST-HUB.zh-CN.md`](docs/MACBOOK-FIRST-HUB.zh-CN.md) · [English](docs/MACBOOK-FIRST-HUB.md)
 
 ## 25 分钟安装
 
@@ -101,6 +105,8 @@ Claude 注意：
 | --- | --- |
 | [`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) | 25 分钟从零到舰队 |
 | [`docs/START-HERE.md`](docs/START-HERE.md) | 同一手册英文版 |
+| [`docs/MACBOOK-FIRST-HUB.zh-CN.md`](docs/MACBOOK-FIRST-HUB.zh-CN.md) | MacBook 日常驾驶舱、三条 RTX 桥、订阅只留本机 |
+| [`docs/MACBOOK-FIRST-HUB.md`](docs/MACBOOK-FIRST-HUB.md) | 同一手册英文版 |
 | [`docs/SUBSCRIPTIONS.md`](docs/SUBSCRIPTIONS.md) | 各助手订阅登录、计费和名额表 |
 | [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`、两部手机、iPad、云主机、Herdr |
 | [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | 办公室经理流程和 20 秒提示词 |

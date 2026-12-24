@@ -141,6 +141,16 @@ else
   echo "wt() helper already in ~/.bashrc"
 fi
 
+HEAP_LINE='export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096"'
+if grep -q 'max-old-space-size=4096' "${HOME}/.bashrc" 2>/dev/null; then
+  echo "Node 4 GB heap already in ~/.bashrc"
+elif [[ "$MODE" == "check" ]]; then
+  would "append NODE_OPTIONS 4 GB heap to ~/.bashrc (tsc --noEmit)"
+else
+  printf '\n# JubitMind: 4 GB Node heap for tsc --noEmit and Playwright\n%s\n' "$HEAP_LINE" >> "${HOME}/.bashrc"
+  did "added Node 4 GB heap to ~/.bashrc"
+fi
+
 ensure_tmux_conf
 
 if need_cmd jubit; then
