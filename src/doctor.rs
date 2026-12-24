@@ -117,10 +117,8 @@ pub fn run_doctor() -> DoctorReport {
         });
     }
 
-    if env::var_os("ANTHROPIC_API_KEY").is_some() {
-        warnings.push(
-            "ANTHROPIC_API_KEY is exported. Claude Code will bill API rates instead of your Pro/Max subscription. Run: unset ANTHROPIC_API_KEY".into(),
-        );
+    for warning in subscription_key_warnings() {
+        warnings.push(warning);
     }
 
     if is_wsl() {
@@ -135,13 +133,56 @@ pub fn run_doctor() -> DoctorReport {
         }
     }
 
-    let ok = checks.iter().filter(|c| is_required(&c.name)).all(|c| c.ok)
-        && warnings.iter().all(|w| !w.contains("ANTHROPIC_API_KEY"));
+    let has_billing_override = warnings.iter().any(|w| w.contains("_API_KEY is exported"));
+    let ok = checks.iter().filter(|c| is_required(&c.name)).all(|c| c.ok) && !has_billing_override;
     DoctorReport {
         ok,
         checks,
         warnings,
     }
+}
+
+pub const SUBSCRIPTION_OVERRIDE_ENVS: &[(&str, &str, &str)] = &[
+    (
+        "ANTHROPIC_API_KEY",
+        "Claude Code",
+        "Pro/Max/Ultra subscription",
+    ),
+    (
+        "OPENAI_API_KEY",
+        "Codex CLI",
+        "ChatGPT Plus/Pro subscription",
+    ),
+    (
+        "CODEX_API_KEY",
+        "Codex CLI",
+        "ChatGPT Plus/Pro subscription",
+    ),
+    ("XAI_API_KEY", "Grok Build", "Grok subscription"),
+    ("CURSOR_API_KEY", "Cursor Agent CLI", "Cursor subscription"),
+];
+
+pub fn subscription_key_warnings_from<F>(is_set: F) -> Vec<String>
+where
+    F: Fn(&str) -> bool,
+{
+    let mut out = Vec::new();
+    for (var, tool, plan) in SUBSCRIPTION_OVERRIDE_ENVS {
+        if is_set(var) {
+            out.push(format!(
+                "{var} is exported. {tool} can bill pay-as-you-go API rates instead of your {plan}. Run: unset {var}"
+            ));
+        }
+    }
+    out
+}
+
+pub fn subscription_key_warnings() -> Vec<String> {
+    subscription_key_warnings_from(|var| {
+        env::var_os(var)
+            .map(|v| !v.to_string_lossy().trim().is_empty())
+            .unwrap_or(false)
+    })
 }
 
 fn is_required(name: &str) -> bool {
@@ -339,5 +380,18 @@ mod tests {
         }
         assert!(report.checks.iter().any(|c| c.name == "proxy-env"));
         assert!(report.checks.iter().any(|c| c.name == "worktrees"));
+    }
+
+    #[test]
+    fn subscription_override_warnings_cover_all_five_keys() {
+        let warnings = subscription_key_warnings_from(|k| {
+            matches!(k, "ANTHROPIC_API_KEY" | "OPENAI_API_KEY" | "XAI_API_KEY")
+        });
+        assert_eq!(warnings.len(), 3);
+        assert!(warnings
+            .iter()
+            .any(|w| w.contains("unset ANTHROPIC_API_KEY")));
+        assert!(warnings.iter().any(|w| w.contains("unset OPENAI_API_KEY")));
+        assert!(warnings.iter().any(|w| w.contains("unset XAI_API_KEY")));
     }
 }

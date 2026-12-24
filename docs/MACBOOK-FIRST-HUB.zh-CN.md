@@ -36,7 +36,7 @@ JubitMind 是帮你调度**你已经在付的订阅**的工具。它不收集这
 | 设备 | 角色 | 每天做什么 |
 | --- | --- | --- |
 | **MacBook** | 唯一日常驾驶舱 | 全部编码界面、品味检查、Diff 审阅、调度助手。保持凉、静、SSD 轻。 |
-| **Windows RTX 3080** | 无头 GPU + 大容量保险库 | 插电、插网线，不当日常座位。大数据、多工作树、CUDA、Blender、Playwright。 |
+| **Windows RTX 主机** | 无头 GPU + 大容量保险库 | 插电、插网线，不当日常座位。大数据、多工作树、CUDA、3D 工具、Playwright。 |
 | **iPad mini** | 雷达 | 桌上当第二屏；离开桌子时只看 Blocked / Ready。 |
 | **iPhone A** | 语音指挥官 | 只处理 Blocked / PR Ready。口述一句 A/B 决定。 |
 | **iPhone B** | 真机验收玻璃屏 | Safari 预览，例如 `http://rtx-wsl:8082`。 |
@@ -44,7 +44,7 @@ JubitMind 是帮你调度**你已经在付的订阅**的工具。它不收集这
 ```mermaid
 flowchart TB
   Mac["MacBook<br/>日常驾驶舱"]
-  RTX["RTX 3080 + WSL2<br/>无头 GPU + 保险库"]
+  RTX["Windows RTX + WSL2<br/>无头 GPU + 保险库"]
   iPad["iPad mini<br/>雷达"]
   PhoneA["iPhone A<br/>审批即走"]
   PhoneB["iPhone B<br/>真机验收"]
@@ -68,7 +68,7 @@ Windows 插电时永不睡眠。安装 WSL2 Ubuntu 24.04，使用 **Windows** �
 
 1. 在 `rtx-wsl`：仅当 Windows **没有** 在跑 Tailscale 时，才执行 `sudo tailscale up --ssh`。一台机器只留一个 Tailscale。
 2. 在 `rtx-wsl` 安装 Herdr Core。在 MacBook 打开 Herdr 应用。
-3. 在 Mac 的 Herdr 窗口里，于 `rtx-wsl` 标签启动 Codex / Grok Build 工作树、`tsc --noEmit`（4 GB Node 堆）和 4 分片 Playwright。
+3. 在 Mac 的 Herdr 窗口里，于 `rtx-wsl` 标签启动 Codex / Grok Build 工作树、`tsc --noEmit`（4 GB Node 堆）和并行 Playwright 分片。
 4. 合上 Mac 也不会杀掉这些 tmux 会话。助手变成 Blocked 或 Ready 时，Herdr / JubitMind 会提醒你。
 
 在 Mac 上：
@@ -90,7 +90,7 @@ bash vibe-mesh-setup/scripts/rtx-offload.sh --apply --repo '~/apps/my-app' hud -
 
 ### 2. 编辑器与预览 — Grok Build / Cursor Remote-SSH
 
-磁盘很重的仓库（瓦片、Blender/GNM 资产、多工作树游戏）用 Remote-SSH 指到 `rtx-wsl`。Mac 保留触控板、快捷键和界面。`node_modules`、`.venv`、端口 `:8082` 留在主机的内存和 NVMe 上。
+磁盘很重的仓库（大型数据集、3D 资产、Monorepo、多工作树应用）用 Remote-SSH 指到 `rtx-wsl`。Mac 保留触控板、快捷键和界面。`node_modules`、`.venv`、端口 `:8082` 留在主机的内存和 NVMe 上。
 
 `~/.ssh/config.d/jubit-fleet.conf` 已经转发预览端口：
 
@@ -102,11 +102,11 @@ LocalForward 8082 localhost:8082
 
 ### 3. 保险库与少见的 3D 图形界面 — 访达 SMB + Sunshine / Moonlight
 
-大文件留在 Windows：GNM 权重、LandsD HK 3DPN/DEM、`.blend` 母版、`.mp4` 渲染，以及 `D:\JubuddyAssetFactory\cache\*` 下的缓存。
+大文件留在 Windows：本地模型权重、GIS/3D 数据集、`.blend` 母版、`.mp4` 渲染，以及 `D:\JubitVault\cache\*` 下的 Hugging Face / PyTorch 缓存。
 
 Mac：访达 → 前往 → 连接服务器 → `smb://rtx-pc/jubit-vault`
 
-极少需要 Blender 5.2 或 Unity 图形界面时，在 Mac 打开 Moonlight，经 Tailscale 配对 Windows 上的 Sunshine。看完就断开，让 GPU 回到 CUDA / Playwright。
+极少需要 Blender 或 Unity 图形界面时，在 Mac 打开 Moonlight，经 Tailscale 配对 Windows 上的 Sunshine。看完就断开，让 GPU 回到 CUDA / Playwright。
 
 只有需要远程重启保险时，才加 GL.iNet Comet KVM 或 Wake-on-LAN 插座。见 [`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md)。
 
@@ -116,8 +116,8 @@ Mac：访达 → 前往 → 连接服务器 → `smb://rtx-pc/jubit-vault`
 
 | 从 MacBook 看 | 主要职责 | 算力在哪跑 |
 | --- | --- | --- |
-| **Grok Build（Cursor）桌面版** | 快速 UI / Three.js / CSS、可视化 Diff、拉起少量云端助手 | Grok 云主机 + 经 Remote-SSH 的 `rtx-wsl` |
-| **ChatGPT Codex（Herdr + 网页）** | 后台逻辑、Python/Rust、GNM/Blender 脚本、并行单测 | `rtx-wsl` 上 2–4 个 Codex 工作树 + Codex 云任务 |
+| **Grok Build（Cursor）桌面版** | 快速 UI / WebGL / CSS、可视化 Diff、拉起云端助手 | Grok 云主机 + 经 Remote-SSH 的 `rtx-wsl` |
+| **ChatGPT Codex（Herdr + 网页）** | 后台逻辑、Python/Rust、数据/3D 脚本、并行单测 | `rtx-wsl` 上 2–4 个 Codex 工作树 + Codex 云任务 |
 | **Antigravity（浏览器标签）** | 多仓库架构、独立 PR/发布审计、迁移与发布 | 常驻 Antigravity 云主机 |
 
 在 Mac 上登录各产品（或从 Mac 批准 device-auth）。RTX 上的命令行要等**你**在那边完成登录后才能跑。JubitMind 只启动已经在 `PATH` 里的程序。
@@ -130,7 +130,7 @@ Mac：访达 → 前往 → 连接服务器 → `smb://rtx-pc/jubit-vault`
 
 1. **Herdr Mobile / JubitMind 驾驶舱** — 仅在 `rtx-wsl` 或 Mac 上的助手 Blocked 时推送。点一下回复 `1`，或口述一句。
 2. **Grok Build 应用 + ChatGPT（Codex）应用** — 外出时口述 20 秒任务，在 iPad 上看状态，PR Ready 时点合并/批准。
-3. **GitHub Mobile + Safari** — 打开 Vercel 预览或 `http://rtx-wsl:8082`，在真 iOS 屏幕上看 3D 帧率、触控 HUD 和音频。iPad mini 看更大的 Diff；iPhone 双机做口袋审批。
+3. **GitHub Mobile + Safari** — 打开预览部署或 `http://rtx-wsl:8082`，在真 iOS 屏幕上看布局、触控和音频。iPad mini 看更大的 Diff；iPhone 双机做口袋审批。
 
 通知纪律：只响应 **Blocked** 和 **PR Ready**。Working 可以忽略。
 
@@ -154,7 +154,7 @@ Mac：访达 → 前往 → 连接服务器 → `smb://rtx-pc/jubit-vault`
 
 内存大约 32 GB 时 WSL 上限 24 GB；大约 64 GB 时上限 48 GB。Windows 安装脚本会按物理内存计算。
 
-工作树和 `node_modules` 留在 Ubuntu 的 ext4 盘上。大缓存放到 `D:\JubuddyAssetFactory\cache\*`。
+工作树和 `node_modules` 留在 Ubuntu 的 ext4 盘上。大缓存放到 `D:\JubitVault\cache\*`。
 
 ---
 

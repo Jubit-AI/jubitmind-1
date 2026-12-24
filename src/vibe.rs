@@ -112,6 +112,8 @@ pub struct ProjectConfig {
     pub name: String,
     #[serde(default)]
     pub preview_url: String,
+    #[serde(default)]
+    pub setup_cmd: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

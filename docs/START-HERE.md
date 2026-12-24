@@ -66,8 +66,8 @@ The script does four things:
   - 30 GB+ RAM → 24 GB
   - 15 GB+ RAM → 10 GB
   - otherwise → 6 GB
-  - also sets `networkingMode=mirrored` and `swapFile=D:\\WSL\\swap.vhdx`
-  - offload bulky caches to `D:\JubuddyAssetFactory\cache\*`
+  - also sets `networkingMode=mirrored` (and `swapFile=D:\\WSL\\swap.vhdx` when a `D:` drive exists)
+  - offloads bulky caches to `D:\JubitVault\cache\*` (or `%LOCALAPPDATA%\JubitVault\cache` on single-drive PCs)
 - Installs Ubuntu 24.04 with `wsl --install -d Ubuntu-24.04`.
 - Warns you if Windows Tailscale is already installed.
 
@@ -78,12 +78,13 @@ If WSL asks for a reboot, reboot, then open **Ubuntu 24.04** from the Start menu
 Inside Ubuntu 24.04:
 
 ```bash
-cd /mnt/c/Users/alex/jubitmind
+git clone https://github.com/M1zwell/jubitmind.git ~/jubitmind
+cd ~/jubitmind
 bash vibe-mesh-setup/scripts/wsl-setup.sh
 bash vibe-mesh-setup/scripts/wsl-setup.sh --apply
 ```
 
-If your Windows username is not `alex`, change that folder name. If you cloned somewhere else, `cd` to that clone. The default run is `--check` (read-only). `--apply` installs `git`, `tmux`, Node 22, Tailscale (only if Windows is not already running it), optional Herdr, the Codex / OpenCode CLIs, and `~/.tmux.conf` with `set -g allow-passthrough on`.
+(If you already cloned on Windows under `/mnt/c/Users/<your-windows-user>/jubitmind`, you can `cd` there instead.) The default run is `--check` (read-only). `--apply` installs `git`, `tmux`, Node 22, Tailscale (only if Windows is not already running it), optional Herdr, the Codex / OpenCode CLIs, and `~/.tmux.conf` with `set -g allow-passthrough on`.
 
 Check the GPU from Ubuntu too:
 

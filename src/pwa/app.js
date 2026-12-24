@@ -11,6 +11,27 @@ const els = {
 const peekOpen = new Set();
 const peekText = new Map();
 
+const cockpitToken = (() => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get("token");
+    if (urlToken) {
+      sessionStorage.setItem("jubit_token", urlToken);
+      params.delete("token");
+      const clean = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (clean ? `?${clean}` : ""));
+      return urlToken;
+    }
+    return sessionStorage.getItem("jubit_token") || "";
+  } catch (_) {
+    return "";
+  }
+})();
+
+function authHeaders(extra = {}) {
+  return cockpitToken ? { ...extra, "X-Jubit-Token": cockpitToken } : extra;
+}
+
 function setLive(on) {
   els.live.textContent = on ? "live" : "offline";
   els.live.classList.toggle("on", on);
@@ -43,7 +64,7 @@ function cardBlocked(wt) {
     try {
       const res = await fetch(`/api/reply/${encodeURIComponent(wt.task)}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ message }),
       });
       if (!res.ok) throw new Error("reply failed");
@@ -122,7 +143,9 @@ function bindPeek(wrap, task) {
 async function loadPeek(task, body) {
   if (!body) return;
   try {
-    const res = await fetch(`/api/logs/${encodeURIComponent(task)}?lines=30`);
+    const res = await fetch(`/api/logs/${encodeURIComponent(task)}?lines=30`, {
+      headers: authHeaders(),
+    });
     const data = await res.json();
     const text = (data && data.text) || "No log text yet.";
     peekText.set(task, text);
@@ -171,13 +194,16 @@ function escapeAttr(value) {
 }
 
 async function refresh() {
-  const res = await fetch("/api/status");
+  const res = await fetch("/api/status", { headers: authHeaders() });
   if (!res.ok) throw new Error("status failed");
   render(await res.json());
 }
 
 function connect() {
-  const es = new EventSource("/api/events");
+  const eventsUrl = cockpitToken
+    ? `/api/events?token=${encodeURIComponent(cockpitToken)}`
+    : "/api/events";
+  const es = new EventSource(eventsUrl);
   es.addEventListener("status", (ev) => {
     setLive(true);
     try { render(JSON.parse(ev.data)); } catch (_) {}

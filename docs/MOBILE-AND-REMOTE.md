@@ -88,22 +88,22 @@ Most fleet work stays in tmux. Two exceptions are worth a dedicated path.
 
 Keep large assets, screenshots, and Blender caches on the RTX PC and mount them from the Mac (and optionally the iPad Files app):
 
-1. On Windows, share a folder such as `D:\JubuddyAssetFactory` as `jubit-vault` (SMB). Allow only your user. Do not publish the share on the public internet.
+1. On Windows, share a folder such as `D:\JubitVault` as `jubit-vault` (SMB). Allow only your user. Do not publish the share on the public internet.
 2. Confirm Tailscale is up on the Mac and the PC (`rtx-pc` is the Windows Tailscale name; `rtx-wsl` is the Ubuntu guest).
 3. On the Mac: Finder → Go → Connect to Server → `smb://rtx-pc/jubit-vault`
-4. Copy screenshots into the vault, then attach them to the 20-second prompt. Agents on WSL can read the same files under `/mnt/d/JubuddyAssetFactory` when the D: drive is mounted.
+4. Copy screenshots into the vault, then attach them to the 20-second prompt. Agents on WSL can read the same files under `/mnt/d/JubitVault` when the D: drive is mounted.
 
 The vault is a file drop, not a second cockpit. Status still lives in `.vibe/status.json`.
 
-### Sunshine / Moonlight — Blender 5.2 GUI
+### Sunshine / Moonlight — Blender GUI
 
-Headless agents can bake and export, but a human still needs the Blender 5.2 GUI for rare lighting, sculpt, or camera checks.
+Headless agents can bake and export, but a human still needs a desktop 3D GUI for rare lighting, sculpt, or camera checks.
 
 1. Install [Sunshine](https://github.com/LizardByte/Sunshine) on the Windows RTX host. Leave the PC awake on AC power.
 2. Install [Moonlight](https://moonlight-stream.org/) on the MacBook, iPad mini, or a phone.
 3. Pair over Tailscale (Sunshine host = `rtx-pc` or the Windows Tailscale IP). Do not open Sunshine ports on the home router.
-4. Stream only when a Ready card needs a 3D eyeball. End the stream when you are done so the GPU returns to JAX / Playwright / typecheck work.
-5. Keep Blender caches on `D:\JubuddyAssetFactory\cache\*` so the Windows system disk does not fill during a long bake.
+4. Stream only when a Ready card needs a 3D eyeball. End the stream when you are done so the GPU returns to CUDA / Playwright / typecheck work.
+5. Keep bulky 3D and model caches on `D:\JubitVault\cache\*` so the Windows system disk does not fill during a long build.
 
 Moonlight is a viewer. Approvals still go through the JubitMind cockpit (Blocked / Ready).
 
@@ -272,7 +272,7 @@ set -g allow-passthrough on
 - Tailscale only. No router port forwards.
 - If a second VPN or proxy is required, follow [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md). Never put Quad100 (`100.100.100.100`) in Tailnet ACLs.
 - Prefer `tailscale serve` HTTPS for phones.
-- Cockpit has no login of its own. Anyone on the tailnet who can open the URL can reply to agents. Keep the tailnet private. Do not share the HTTPS URL in public chats.
+- By default, `jubit up` and `jubit serve` reject peer IPs outside loopback and Tailscale CGNAT (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) unless `--allow-lan` is passed, and block cross-origin `POST` requests. On a shared tailnet, export `JUBIT_COCKPIT_TOKEN="<secret>"` and open the cockpit once with `?token=<secret>` to lock API access to your devices.
 - `.vibe/` stays gitignored. Status files are local.
 - ntfy topics are unguessable. Do not use `jubit` as the topic name.
 - Peek Logs shows whatever the agent printed, including secrets the agent echoed. Do not screenshot those panes into public issues.

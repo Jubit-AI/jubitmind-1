@@ -4,7 +4,7 @@ use crate::init::{default_home, render_human as render_init, run_init, InitReque
 use crate::logs::{peek_logs_default, render_human as render_logs};
 use crate::notify::maybe_notify;
 use crate::osc::emit_osc7501;
-use crate::serve::{apply_reply, run_server};
+use crate::serve::{apply_reply, run_server_with_options, SecurityConfig};
 use crate::status::{default_scan_roots, discover, render_human};
 use crate::up::{run_up, UpRequest};
 use crate::vibe::{read_status, write_status, AgentState};
@@ -83,6 +83,9 @@ pub enum Commands {
         bind: String,
         #[arg(long)]
         root: Option<PathBuf>,
+        /// Allow private LAN IPs outside Tailscale CGNAT when bound on 0.0.0.0
+        #[arg(long)]
+        allow_lan: bool,
     },
     /// Scaffold vibe.toml, .vibe/, AGENTS.md, and optional hook configs
     Init {
@@ -101,6 +104,9 @@ pub enum Commands {
         /// Fire a test ntfy ping when JUBIT_NTFY_TOPIC is set
         #[arg(long)]
         ntfy_test: bool,
+        /// Allow private LAN IPs outside Tailscale CGNAT when bound on 0.0.0.0
+        #[arg(long)]
+        allow_lan: bool,
     },
     /// Peek the last N lines of a task tmux pane
     Logs {
@@ -226,9 +232,14 @@ pub fn run(cli: Cli) -> Result<(), String> {
             println!("Sent reply to {task}");
             Ok(())
         }
-        Commands::Serve { bind, root } => {
+        Commands::Serve {
+            bind,
+            root,
+            allow_lan,
+        } => {
             let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
-            rt.block_on(run_server(&bind, root))
+            let security = SecurityConfig::from_env(allow_lan);
+            rt.block_on(run_server_with_options(&bind, root, security))
         }
         Commands::Init {
             force,
@@ -248,10 +259,12 @@ pub fn run(cli: Cli) -> Result<(), String> {
             bind,
             root,
             ntfy_test,
+            allow_lan,
         } => run_up(UpRequest {
             bind,
             root,
             ntfy_test,
+            allow_lan,
         }),
         Commands::Logs { task, lines, root } => {
             let peek = peek_logs_default(root.as_deref(), &task, lines)?;

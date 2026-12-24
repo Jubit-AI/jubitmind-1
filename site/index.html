@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101317" />
+    <title>JubitMind — Open-Source Subscription Fleet OS (MIT)</title>
+    <meta
+      name="description"
+      content="Run 8–16 AI coding agents concurrently on the subscriptions you already pay for. Single Rust binary, Tailscale mobile cockpit, and 25-minute MacBook + GPU PC setup. MIT Licensed."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f1ea;
+        --fg: #181b20;
+        --muted: #5b6470;
+        --card: #fffdf8;
+        --code-bg: #151920;
+        --code-fg: #f3f0e8;
+        --line: #dcd4c5;
+        --accent: #1f7a4d;
+        --blocked: #b8860b;
+        --working: #3d5a80;
+        font-family: "Inter", "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101317;
+          --fg: #f3f0e8;
+          --muted: #a4acb6;
+          --card: #181c22;
+          --code-bg: #0c0e12;
+          --code-fg: #f3f0e8;
+          --line: #28303a;
+          --accent: #6dcaa0;
+          --blocked: #e0b44c;
+          --working: #8fb4d9;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        line-height: 1.55;
+      }
+      .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 1.15rem; }
+      .tag {
+        font-size: 0.75rem;
+        font-weight: 650;
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 999px;
+        padding: 3px 10px;
+        color: var(--accent);
+      }
+      .nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+      .hero { padding: 36px 0 24px; }
+      .hero h1 {
+        font-size: clamp(1.85rem, 4vw, 2.75rem);
+        line-height: 1.15;
+        margin: 0 0 14px;
+        letter-spacing: -0.02em;
+      }
+      .hero p { font-size: 1.08rem; color: var(--muted); max-width: 720px; margin: 0 0 22px; }
+      .install-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--code-bg);
+        color: var(--code-fg);
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9rem;
+      }
+      .install-box code { overflow-x: auto; white-space: nowrap; }
+      .copy-btn {
+        background: #2b333f;
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+        margin-top: 28px;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      .panel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+      .panel p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+      .demo-wrap {
+        margin-top: 32px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 20px;
+      }
+      .demo-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.82rem;
+      }
+      .pill.b { color: var(--blocked); }
+      .pill.r { color: var(--accent); }
+      .pill.w { color: var(--working); }
+      .demo-cards { display: grid; gap: 10px; }
+      .dcard {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        background: var(--bg);
+      }
+      .dcard.blocked { border-color: var(--blocked); }
+      .drow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .dmeta { font-size: 0.82rem; color: var(--muted); }
+      .dpre {
+        margin: 8px 0 0;
+        padding: 10px;
+        background: var(--code-bg);
+        color: var(--code-fg);
+        border-radius: 10px;
+        font-size: 0.78rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+      }
+      .dreply { display: flex; gap: 8px; margin-top: 10px; }
+      .dreply input {
+        flex: 1;
+        min-height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        padding: 0 12px;
+        font-size: 0.92rem;
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 0.86rem;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      footer a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <span>JubitMind</span>
+          <span class="tag">v1.2 · MIT License</span>
+        </div>
+        <div class="nav">
+          <button class="btn" id="lang-btn" type="button">中文</button>
+          <a class="btn" href="https://github.com/M1zwell/jubitmind/blob/main/docs/START-HERE.md">25-Min Guide</a>
+          <a class="btn primary" href="https://github.com/M1zwell/jubitmind">GitHub</a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <h1 data-en="Run 8–16 AI coding agents on the subscriptions you already pay for."
+            data-zh="用你已经在付的订阅，同时调度 8–16 个 AI 编程助手。">
+          Run 8–16 AI coding agents on the subscriptions you already pay for.
+        </h1>
+        <p data-en="One ~2 MB Rust binary, a zero-port-forward Tailscale phone cockpit, and strict git worktree lane isolation. Your Claude, Codex, Grok Build, Cursor, Antigravity, and OpenCode sessions never leave your own hardware."
+           data-zh="单个 ~2 MB Rust 二进制程序、零端口映射的 Tailscale 手机驾驶舱、严格的 Git 工作树分区隔离。你的 Claude、Codex、Grok Build、Cursor、Antigravity 与 OpenCode 登录会话永远只留在你自己的设备上。">
+          One ~2 MB Rust binary, a zero-port-forward Tailscale phone cockpit, and strict git worktree lane isolation. Your Claude, Codex, Grok Build, Cursor, Antigravity, and OpenCode sessions never leave your own hardware.
+        </p>
+
+        <div class="install-box">
+          <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh</code>
+          <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+        </div>
+      </section>
+
+      <section class="grid">
+        <article class="panel">
+          <h3 data-en="MacBook-First Hub + GPU Engine Room" data-zh="MacBook 日常驾驶舱 + 无头 GPU 机房">MacBook-First Hub + GPU Engine Room</h3>
+          <p data-en="Keep your MacBook cool and silent for diffs and steering. Offload heavy worktrees, CUDA, 3D builds, and Playwright shards to a headless Windows RTX WSL2 box over Tailscale SSH."
+             data-zh="MacBook 保持安静清凉只做审阅和调度；繁重工作树、CUDA、3D 构建与 Playwright 测试通过 Tailscale SSH 卸载到无头 Windows RTX WSL2 主机。">
+            Keep your MacBook cool and silent for diffs and steering. Offload heavy worktrees, CUDA, 3D builds, and Playwright shards to a headless Windows RTX WSL2 box over Tailscale SSH.
+          </p>
+        </article>
+        <article class="panel">
+          <h3 data-en="Protect Flat Subscription Billing" data-zh="守护包月订阅，防止误刷 API 账单">Protect Flat Subscription Billing</h3>
+          <p data-en="jubit doctor warns whenever ANTHROPIC_API_KEY, OPENAI_API_KEY, CODEX_API_KEY, XAI_API_KEY, or CURSOR_API_KEY would hijack your monthly plan into pay-per-token charges."
+             data-zh="jubit doctor 自动检测 ANTHROPIC_API_KEY、OPENAI_API_KEY、CODEX_API_KEY、XAI_API_KEY 与 CURSOR_API_KEY，防止包月计划被环境变量劫持成按量扣费。">
+            jubit doctor warns whenever ANTHROPIC_API_KEY, OPENAI_API_KEY, CODEX_API_KEY, XAI_API_KEY, or CURSOR_API_KEY would hijack your monthly plan into pay-per-token charges.
+          </p>
+        </article>
+        <article class="panel">
+          <h3 data-en="Lane Locking + Diff Collision Guard" data-zh="文件夹分区锁 + 跨工作树冲突检测">Lane Locking + Diff Collision Guard</h3>
+          <p data-en="vibe.toml assigns folder boundaries and max_slots per lane. jubit status flags cross-lane edits and concurrent file collisions before rebase chaos happens."
+             data-zh="vibe.toml 为每条分区设定目录边界和并发名额上限；jubit status 实时检测跨分区越界修改与多工作树同文件冲突。">
+            vibe.toml assigns folder boundaries and max_slots per lane. jubit status flags cross-lane edits and concurrent file collisions before rebase chaos happens.
+          </p>
+        </article>
+      </section>
+
+      <section class="demo-wrap" aria-label="Interactive cockpit preview">
+        <div class="demo-head">
+          <div>
+            <strong data-en="Interactive Phone Cockpit Simulation" data-zh="手机驾驶舱交互演示（纯本地模拟）">Interactive Phone Cockpit Simulation</strong>
+            <div class="dmeta" data-en="Try unblocking the yellow card below — on your real tailnet, this types straight into tmux."
+                 data-zh="试着在下方黄色卡片回复一句指令——在真实 Tailscale 网络中，这会直接发进对应的 tmux 会话。">
+              Try unblocking the yellow card below — on your real tailnet, this types straight into tmux.
+            </div>
+          </div>
+          <div class="pills">
+            <span class="pill b">🟡 Blocked <b id="c-b">1</b></span>
+            <span class="pill r">🟢 Ready <b id="c-r">1</b></span>
+            <span class="pill w">⚙️ Working <b id="c-w">1</b></span>
+          </div>
+        </div>
+        <div class="demo-cards" id="demo-cards"></div>
+      </section>
+
+      <footer>
+        <span>MIT License · Zero telemetry · Local-only vendor logins</span>
+        <span>
+          <a href="https://github.com/M1zwell/jubitmind">Source</a> ·
+          <a href="https://github.com/M1zwell/jubitmind/blob/main/docs/MACBOOK-FIRST-HUB.md">MacBook Hub</a> ·
+          <a href="https://github.com/M1zwell/jubitmind/blob/main/docs/VPN-AND-NETWORKING.md">VPN &amp; Clash Coexistence</a> ·
+          <a href="https://github.com/M1zwell/jubitmind/blob/main/TRADEMARKS.md">Trademarks</a>
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      const demoItems = [
+        {
+          task: "hud-layout",
+          agent: "grok",
+          lane: "ui",
+          age: "2m",
+          state: "blocked",
+          summary: "Keep primary CTA at 44px height or match compact 36px toolbar?",
+          logs: "$ grok -p 'Align header CTA'\n? Question: Keep primary CTA at 44px touch target (recommended for iOS) or 36px?"
+        },
+        {
+          task: "api-batch",
+          agent: "codex",
+          lane: "backend",
+          age: "6m",
+          state: "ready",
+          summary: "Batch endpoint + 14 unit tests green (0 warnings)"
+        },
+        {
+          task: "ci-matrix",
+          agent: "claude",
+          lane: "ops",
+          age: "1m",
+          state: "working",
+          summary: "Verifying Linux x86_64 + ARM64 + macOS release tarballs"
+        }
+      ];
+
+      function renderDemo() {
+        const root = document.getElementById("demo-cards");
+        root.replaceChildren();
+        document.getElementById("c-b").textContent = demoItems.filter((i) => i.state === "blocked").length;
+        document.getElementById("c-r").textContent = demoItems.filter((i) => i.state === "ready").length;
+        document.getElementById("c-w").textContent = demoItems.filter((i) => i.state === "working").length;
+
+        for (const item of demoItems) {
+          const card = document.createElement("div");
+          card.className = "dcard" + (item.state === "blocked" ? " blocked" : "");
+          const icon = item.state === "blocked" ? "🟡" : item.state === "ready" ? "🟢" : "⚙️";
+          card.innerHTML = `
+            <div class="drow">
+              <strong>${icon} ${item.task}</strong>
+              <span class="dmeta">${item.agent} · lane ${item.lane} · ${item.age}</span>
+            </div>
+            <div style="margin-top:6px">${item.summary}</div>
+          `;
+          if (item.logs) {
+            const pre = document.createElement("pre");
+            pre.className = "dpre";
+            pre.textContent = item.logs;
+            card.appendChild(pre);
+          }
+          if (item.state === "blocked") {
+            const form = document.createElement("form");
+            form.className = "dreply";
+            form.innerHTML = `
+              <input type="text" value="Use 44px height, stay inside src/ui" aria-label="Simulated reply" />
+              <button class="btn primary" type="submit">Send</button>
+            `;
+            form.addEventListener("submit", (e) => {
+              e.preventDefault();
+              const val = form.querySelector("input").value.trim();
+              if (!val) return;
+              item.state = "working";
+              item.summary = "You replied: " + val;
+              item.logs = "";
+              renderDemo();
+              setTimeout(() => {
+                item.state = "ready";
+                item.summary = "44px touch CTA verified in preview";
+                renderDemo();
+              }, 1400);
+            });
+            card.appendChild(form);
+          }
+          root.appendChild(card);
+        }
+      }
+
+      document.getElementById("copy-btn").addEventListener("click", async () => {
+        const text = document.getElementById("install-cmd").textContent;
+        const btn = document.getElementById("copy-btn");
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+        } catch (_) {}
+      });
+
+      let lang = "en";
+      document.getElementById("lang-btn").addEventListener("click", () => {
+        lang = lang === "en" ? "zh" : "en";
+        document.getElementById("lang-btn").textContent = lang === "en" ? "中文" : "English";
+        for (const el of document.querySelectorAll("[data-en]")) {
+          el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+        }
+      });
+
+      renderDemo();
+    </script>
+  </body>
+</html>

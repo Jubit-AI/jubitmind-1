@@ -1,39 +1,36 @@
 JubitMind
-Copyright 2025-2026 Jubit AI (jubit.ai)
+Copyright (c) 2025-2026 Jubit AI (https://jubit.ai)
 
-This product includes software developed by Jubit AI (https://jubit.ai).
-
-Licensed under the Apache License, Version 2.0.
+Licensed under the MIT License. See LICENSE for the full license text.
 
 ================================================================================
 
 TRADEMARK NOTICE
 
-The following names and brands are trademarks of Jubit AI and are NOT covered
-by the Apache 2.0 license. See TRADEMARKS.md for the full trademark policy.
+The following names and brands are trademarks of Jubit AI and are NOT granted
+under the MIT source-code license. See TRADEMARKS.md for the trademark policy:
 
   - "Jubit" and "Jubit AI"
   - "JubitMind"
   - The Jubit logo and associated brand assets
 
-You may use these names only to give credit to the original project (e.g.,
-"based on JubitMind" or "powered by Jubit AI"). You may NOT use these names
-to brand or market your own derivative product without prior written permission
-from Jubit AI.
+You may use these names factually to credit the original project (for example,
+"based on JubitMind" or "compatible with JubitMind"). You may NOT use them to
+brand or market a derivative product without prior written permission.
 
 ================================================================================
 
 THIRD-PARTY NOTICES
 
-This software uses the following open-source libraries:
+This software builds upon open-source Rust crates:
 
-  - clap (MIT OR Apache-2.0) - Copyright clap contributors
-  - serde / serde_json (MIT OR Apache-2.0) - Copyright serde contributors
-  - tokio (MIT) - Copyright Tokio contributors
   - axum (MIT) - Copyright axum contributors
   - chrono (MIT OR Apache-2.0) - Copyright chrono contributors
+  - clap (MIT OR Apache-2.0) - Copyright clap contributors
+  - qrcode (MIT OR Apache-2.0) - Copyright qrcode contributors
   - reqwest (MIT OR Apache-2.0) - Copyright reqwest contributors
+  - serde / serde_json (MIT OR Apache-2.0) - Copyright serde contributors
+  - tokio / tokio-stream (MIT) - Copyright Tokio contributors
   - toml (MIT OR Apache-2.0) - Copyright toml contributors
 
-Full license texts for dependencies are available in the Cargo registry
-sources for the versions pinned in Cargo.lock.
+Full dependency metadata is pinned in Cargo.lock.

@@ -1,7 +1,7 @@
 //! Git worktree collision detection for `jubit status` and `jubit doctor`.
 
 use crate::status::WorktreeView;
-use crate::vibe::AgentState;
+use crate::vibe::{load_vibe_toml, AgentState, LaneConfig};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -18,6 +18,13 @@ pub struct GitWorktree {
     pub path: PathBuf,
     pub branch: String,
     pub head: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorktreeChanges {
+    pub task: String,
+    pub lane: String,
+    pub files: Vec<String>,
 }
 
 pub fn parse_worktree_porcelain(text: &str) -> Vec<GitWorktree> {
@@ -75,6 +82,86 @@ pub fn detect_collisions(
     collisions
 }
 
+pub fn detect_file_and_lane_collisions(
+    lanes: &[LaneConfig],
+    changes: &[WorktreeChanges],
+) -> Vec<Collision> {
+    let mut collisions = Vec::new();
+    let mut by_file: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+    for entry in changes {
+        let mut seen_foreign_lanes = BTreeSet::new();
+        let own_lane = lanes.iter().find(|l| l.name == entry.lane);
+
+        for raw_file in &entry.files {
+            let file = normalize_rel_path(raw_file);
+            if file.is_empty() || file.starts_with(".vibe/") || file == ".vibe" {
+                continue;
+            }
+            by_file
+                .entry(file.clone())
+                .or_default()
+                .push(entry.task.clone());
+
+            if let Some(own) = own_lane {
+                if !own.paths.is_empty() && !matches_any_prefix(&file, &own.paths) {
+                    for other in lanes {
+                        if other.name != own.name
+                            && !other.paths.is_empty()
+                            && matches_any_prefix(&file, &other.paths)
+                        {
+                            seen_foreign_lanes.insert((other.name.clone(), file.clone()));
+                        }
+                    }
+                }
+            }
+        }
+
+        for (foreign_lane, sample_file) in seen_foreign_lanes {
+            collisions.push(Collision {
+                kind: "cross-lane-edit".into(),
+                detail: format!(
+                    "worktree '{}' (lane '{}') modified '{}' owned by lane '{}'",
+                    entry.task, entry.lane, sample_file, foreign_lane
+                ),
+            });
+        }
+    }
+
+    for (file, owners) in by_file {
+        if owners.len() > 1 {
+            collisions.push(Collision {
+                kind: "duplicate-file-edit".into(),
+                detail: format!(
+                    "file '{}' is modified concurrently in multiple active worktrees: {}",
+                    file,
+                    owners.join(", ")
+                ),
+            });
+        }
+    }
+
+    collisions
+}
+
+fn normalize_rel_path(raw: &str) -> String {
+    raw.trim()
+        .replace('\\', "/")
+        .trim_start_matches("./")
+        .trim_matches('/')
+        .to_string()
+}
+
+fn matches_any_prefix(file: &str, prefixes: &[String]) -> bool {
+    prefixes.iter().any(|p| {
+        let norm = normalize_rel_path(p);
+        if norm.is_empty() {
+            return false;
+        }
+        file == norm || file.starts_with(&format!("{norm}/"))
+    })
+}
+
 pub fn inspect_repo(repo: &Path) -> Vec<GitWorktree> {
     let output = Command::new("git")
         .args(["worktree", "list", "--porcelain"])
@@ -86,6 +173,43 @@ pub fn inspect_repo(repo: &Path) -> Vec<GitWorktree> {
         }
         _ => Vec::new(),
     }
+}
+
+pub fn inspect_changed_files(worktree: &Path) -> Vec<String> {
+    let mut files = BTreeSet::new();
+    if let Ok(out) = Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(worktree)
+        .output()
+    {
+        if out.status.success() {
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                if line.len() > 3 {
+                    let raw = line[3..].trim();
+                    let target = raw.rsplit_once(" -> ").map(|(_, r)| r).unwrap_or(raw);
+                    let clean = normalize_rel_path(target.trim_matches('"'));
+                    if !clean.is_empty() {
+                        files.insert(clean);
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(out) = Command::new("git")
+        .args(["diff", "--name-only", "origin/main...HEAD"])
+        .current_dir(worktree)
+        .output()
+    {
+        if out.status.success() {
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let clean = normalize_rel_path(line);
+                if !clean.is_empty() {
+                    files.insert(clean);
+                }
+            }
+        }
+    }
+    files.into_iter().collect()
 }
 
 pub fn live_tmux_sessions() -> Vec<(String, PathBuf)> {
@@ -112,7 +236,33 @@ pub fn live_tmux_sessions() -> Vec<(String, PathBuf)> {
 }
 
 pub fn detect_live(repo: &Path, fleet: &[WorktreeView]) -> Vec<Collision> {
-    detect_collisions(&inspect_repo(repo), fleet, &live_tmux_sessions())
+    let mut collisions = detect_collisions(&inspect_repo(repo), fleet, &live_tmux_sessions());
+    let lanes = load_vibe_toml(repo)
+        .map(|(_, cfg)| cfg.lanes)
+        .unwrap_or_default();
+    let active_changes: Vec<WorktreeChanges> = fleet
+        .iter()
+        .filter(|wt| wt.status.state.occupies_slot())
+        .filter_map(|wt| {
+            let p = PathBuf::from(&wt.path);
+            if !p.is_dir() {
+                return None;
+            }
+            let files = inspect_changed_files(&p);
+            if files.is_empty() {
+                return None;
+            }
+            Some(WorktreeChanges {
+                task: wt.task.clone(),
+                lane: wt.status.lane.clone(),
+                files,
+            })
+        })
+        .collect();
+    if !active_changes.is_empty() {
+        collisions.extend(detect_file_and_lane_collisions(&lanes, &active_changes));
+    }
+    collisions
 }
 
 fn overlapping_paths(worktrees: &[GitWorktree]) -> Vec<Collision> {
@@ -356,5 +506,40 @@ detached
         let collisions = detect_collisions(&worktrees, &fleet, &sessions);
         assert!(collisions.iter().any(|c| c.kind == "duplicate-branch"));
         assert!(collisions.iter().any(|c| c.kind == "duplicate-session"));
+    }
+
+    #[test]
+    fn cross_lane_and_duplicate_file_edits_are_flagged() {
+        let cfg = crate::vibe::parse_vibe_toml(
+            r#"
+[[lanes]]
+name = "backend"
+paths = ["src/api", "server"]
+
+[[lanes]]
+name = "ui"
+paths = ["src/ui", "web"]
+"#,
+        )
+        .unwrap();
+        let changes = vec![
+            WorktreeChanges {
+                task: "hud".into(),
+                lane: "ui".into(),
+                files: vec![
+                    "src/ui/button.tsx".into(),
+                    "src/api/crop.rs".into(),
+                    ".vibe/status.json".into(),
+                ],
+            },
+            WorktreeChanges {
+                task: "theme".into(),
+                lane: "ui".into(),
+                files: vec!["src/ui/button.tsx".into()],
+            },
+        ];
+        let collisions = detect_file_and_lane_collisions(&cfg.lanes, &changes);
+        assert!(collisions.iter().any(|c| c.kind == "cross-lane-edit"));
+        assert!(collisions.iter().any(|c| c.kind == "duplicate-file-edit"));
     }
 }
