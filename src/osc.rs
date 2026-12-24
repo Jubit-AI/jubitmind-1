@@ -1,4 +1,5 @@
 use crate::vibe::AgentState;
+#[cfg(unix)]
 use std::fs::OpenOptions;
 use std::io::Write;
 
@@ -29,6 +30,7 @@ pub fn emit_osc7501(state: AgentState, app: &str, summary: &str) {
     let seq = encode_osc7501(state, app, summary);
     let _ = std::io::stderr().write_all(seq.as_bytes());
     let _ = std::io::stderr().flush();
+    #[cfg(unix)]
     if let Ok(mut tty) = OpenOptions::new().write(true).open("/dev/tty") {
         let _ = tty.write_all(seq.as_bytes());
         let _ = tty.flush();

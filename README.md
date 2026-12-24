@@ -38,7 +38,29 @@ Stuck? Paste [`vibe-mesh-setup/AI-SETUP-HELPER-PROMPT.md`](vibe-mesh-setup/AI-SE
 
 ## Install `jubit`
 
-No Rust required:
+No Rust required. Pick the path for this PC.
+
+**Windows packed zip (download, unzip, double-click):**
+
+1. Open [GitHub Releases](https://github.com/M1zwell/jubitmind/releases/latest) and download `jubit-v*-x86_64-pc-windows-msvc.zip`.
+2. Unzip it.
+3. Double-click `1-Check-Setup.bat`, then `2-Apply-Setup.bat`, then `3-Start-JubitMind.bat`.
+
+**Windows one-line installer (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.ps1 | iex
+```
+
+That installs `jubit.exe` to `%LOCALAPPDATA%\Programs\JubitMind` and adds it to your User `PATH`. Dry-run: `.\install.ps1 -Check`. Pin a release: `.\install.ps1 -Version v1.3.0`.
+
+**macOS packed tarball (download, unpack, double-click):**
+
+1. Download `jubit-v*-aarch64-apple-darwin.tar.gz` (Apple Silicon) or `jubit-v*-x86_64-apple-darwin.tar.gz` (Intel).
+2. Unpack it and open the folder.
+3. Double-click `1-Check-Setup.command`, then `2-Apply-Setup.command`, then `3-Start-JubitMind.command`.
+
+**macOS / Linux / WSL one-line installer:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh
