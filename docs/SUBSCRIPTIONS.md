@@ -2,7 +2,16 @@
 
 JubitMind is built so 8–16 coding agents share the **flat monthly plans** on your accounts. This page is the billing and sign-in manual. Copy the commands. Do not paste API keys into the engine room unless you *want* pay-as-you-go charges.
 
-Related: [`START-HERE.md`](START-HERE.md) · [`HOOKS.md`](HOOKS.md) · [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md)
+Related: [`START-HERE.md`](START-HERE.md) · [`HOOKS.md`](HOOKS.md) · [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md) · [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
+
+`jubit doctor` and `jubit init` detect two rosters on `PATH`. Nothing in `vibe.toml` stores secrets.
+
+| Roster | Binaries |
+| --- | --- |
+| Core | `claude`, `codex`, `grok`, `cursor` / `agent`, `agy`, `opencode` |
+| Extra (Orca-ecosystem) | `copilot`, `deepseek`, `hermes`, `cline`, `kimi`, `qwen` |
+
+Launch any detected binary with `jubit wt <task> -a <binary>`. Until a dedicated hook adapter exists, the agent (or you) still runs `jubit set working|blocked|ready`.
 
 ---
 
@@ -334,6 +343,93 @@ Budget: 2 concurrent OpenCode worktrees. Remember they may share the same ChatGP
 
 ---
 
+## Cursor CLI (`cursor` / `agent`)
+
+Cursor’s current CLI binary is `agent`. Older installs also ship `cursor-agent`. The editor helper may still be named `cursor`. `jubit doctor` looks for `cursor` and `agent`, and for `cursor-agent` when `agent` is missing.
+
+### Sign in
+
+```bash
+agent login          # or: cursor-agent login
+```
+
+Use the Cursor account session. Do not export `CURSOR_API_KEY` into the fleet environment if you want the subscription pool.
+
+### Headless one-shot
+
+```bash
+agent -p "List the files you would change for the HUD crop."
+```
+
+Budget: Cursor CLI draws the same plan as the IDE. Count concurrent `agent` worktrees against that plan. Start with 2 slots.
+
+---
+
+## GitHub Copilot CLI (`copilot`)
+
+```bash
+copilot
+# or: copilot -p "Summarize the failing test."
+```
+
+Sign in with the Copilot CLI login flow (`/login` inside the session) or a GitHub token already on the machine. Prefer the interactive login. Do not commit `GH_TOKEN` / `GITHUB_TOKEN` into the repo.
+
+Budget: 2 concurrent Copilot worktrees unless your plan is already busy in the IDE.
+
+---
+
+## DeepSeek CLI (`deepseek`)
+
+```bash
+deepseek
+```
+
+Sign in with the vendor login or a local config under `~/.deepseek`. Keep keys out of `vibe.toml`. If the CLI bills an API wallet rather than a flat plan, cap it at 1 slot.
+
+---
+
+## Hermes Agent (`hermes`)
+
+```bash
+hermes
+# first run: hermes setup --portal
+```
+
+Config lives in `~/.hermes`. Treat Hermes as an extra review / research lane, not a replacement for Claude’s ops slot.
+
+---
+
+## Cline CLI (`cline`)
+
+```bash
+cline
+```
+
+Cline asks before edits. That is useful on the ops lane and noisy on a bulk UI lane. Budget: 1 concurrent Cline worktree.
+
+---
+
+## Kimi Code (`kimi`)
+
+```bash
+kimi
+# then /login inside the session
+```
+
+Budget: 2 concurrent Kimi worktrees on a paid membership. Confirm `/login` before launching overnight tmux sessions.
+
+---
+
+## Qwen Code (`qwen`)
+
+```bash
+qwen
+```
+
+Qwen Code may use a Qwen plan, a local model, or an API key. If you must use a key, keep it in the vendor’s own config, never in `vibe.toml`, and never echo it from `jubit doctor`.
+
+---
+
 ## 12–16 slot allocation matrix
 
 Use this as the default office layout. “Slots” here means **simultaneous Working or Blocked worktrees**, which is what `vibe.toml` `max_slots` enforces.
@@ -393,7 +489,7 @@ If the lane is full, Jubit refuses. That refusal is the rate-limit guardrail.
 
 ### Daily quota routine (2 minutes)
 
-1. `jubit doctor` — keys unset, Tailscale up, CLIs present.
+1. `jubit doctor` — keys unset, Tailscale up, CLIs present, no worktree collisions, proxy/VPN hints clear.
 2. Open Claude `/usage` if any Claude card is Working.
 3. `jubit status` — count Blocked + Working per agent.
 4. If one vendor is near its cap, stop launching that agent. Do not “just start one more”.

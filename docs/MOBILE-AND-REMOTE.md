@@ -2,7 +2,7 @@
 
 This page is how the cockpit leaves the RTX desk and shows up on phones, iPad, and machines that are not in your house.
 
-Start with [`START-HERE.md`](START-HERE.md) if Tailscale is not up yet.
+Start with [`START-HERE.md`](START-HERE.md) if Tailscale is not up yet. If Clash, WARP, Screen Time, or a corporate VPN is in the path, read [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) before opening phone URLs.
 
 ---
 
@@ -69,6 +69,43 @@ tailscale serve --bg --https=8443 8082
 ```
 
 Then iPhone B opens the HTTPS URL, or `http://rtx-wsl:8082` when the app is bound on all interfaces and MagicDNS works.
+
+The Mac SSH snippet in `~/.ssh/config.d/jubit-fleet.conf` forwards the same preview port:
+
+```
+LocalForward 8082 localhost:8082
+```
+
+After `ssh rtx-wsl`, the Mac can open `http://127.0.0.1:8082` while the engine room keeps the preview server on localhost.
+
+---
+
+## SMB vault and rare GUI 3D work
+
+Most fleet work stays in tmux. Two exceptions are worth a dedicated path.
+
+### SMB vault — `smb://rtx-pc/jubit-vault`
+
+Keep large assets, screenshots, and Blender caches on the RTX PC and mount them from the Mac (and optionally the iPad Files app):
+
+1. On Windows, share a folder such as `D:\JubuddyAssetFactory` as `jubit-vault` (SMB). Allow only your user. Do not publish the share on the public internet.
+2. Confirm Tailscale is up on the Mac and the PC (`rtx-pc` is the Windows Tailscale name; `rtx-wsl` is the Ubuntu guest).
+3. On the Mac: Finder → Go → Connect to Server → `smb://rtx-pc/jubit-vault`
+4. Copy screenshots into the vault, then attach them to the 20-second prompt. Agents on WSL can read the same files under `/mnt/d/JubuddyAssetFactory` when the D: drive is mounted.
+
+The vault is a file drop, not a second cockpit. Status still lives in `.vibe/status.json`.
+
+### Sunshine / Moonlight — Blender 5.2 GUI
+
+Headless agents can bake and export, but a human still needs the Blender 5.2 GUI for rare lighting, sculpt, or camera checks.
+
+1. Install [Sunshine](https://github.com/LizardByte/Sunshine) on the Windows RTX host. Leave the PC awake on AC power.
+2. Install [Moonlight](https://moonlight-stream.org/) on the MacBook, iPad mini, or a phone.
+3. Pair over Tailscale (Sunshine host = `rtx-pc` or the Windows Tailscale IP). Do not open Sunshine ports on the home router.
+4. Stream only when a Ready card needs a 3D eyeball. End the stream when you are done so the GPU returns to JAX / Playwright / typecheck work.
+5. Keep Blender caches on `D:\JubuddyAssetFactory\cache\*` so the Windows system disk does not fill during a long bake.
+
+Moonlight is a viewer. Approvals still go through the JubitMind cockpit (Blocked / Ready).
 
 ---
 
@@ -212,11 +249,18 @@ Every `jubit set`, `jubit hook`, and cockpit reply emits Herdr OSC 7501 on the t
 
 If Herdr Core is installed (`jubit doctor` looks for `herdr` or `hc`), the desktop radar and the phone cockpit stay in sync. You can keep Herdr on the Mac and JubitMind on the iPad. They read the same state transitions.
 
+tmux must pass OSC 7501 through. `vibe-mesh-setup` writes this line to `~/.tmux.conf` when you run the setup scripts with `--apply`:
+
+```
+set -g allow-passthrough on
+```
+
 ---
 
 ## Security checklist
 
 - Tailscale only. No router port forwards.
+- If a second VPN or proxy is required, follow [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md). Never put Quad100 (`100.100.100.100`) in Tailnet ACLs.
 - Prefer `tailscale serve` HTTPS for phones.
 - Cockpit has no login of its own. Anyone on the tailnet who can open the URL can reply to agents. Keep the tailnet private. Do not share the HTTPS URL in public chats.
 - `.vibe/` stays gitignored. Status files are local.

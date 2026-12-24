@@ -1,6 +1,6 @@
 # JubitMind — Subscription Fleet OS + Vibe Mesh Kit
 
-Run **8–16 AI coding agents** on the subscriptions you already pay for — Claude Code, Codex CLI, Grok Build, Antigravity (`agy`), and OpenCode — from a Windows GPU box, a MacBook, an iPad, and two phones.
+Run **8–16 AI coding agents** on the subscriptions you already pay for — Claude Code, Codex CLI, Grok Build, Cursor (`agent`), Antigravity (`agy`), OpenCode, plus Copilot / DeepSeek / Hermes / Cline / Kimi / Qwen when those CLIs are on `PATH` — from a Windows GPU box, a MacBook, an iPad, and two phones.
 
 Simple is beauty: one Rust binary, a quiet phone cockpit, and a 25-minute setup.
 
@@ -21,9 +21,9 @@ Tailscale is the private hallway between these devices. You do not open ports on
 
 ## 25-minute setup
 
-1. **Windows (10 min).** Double-click `vibe-mesh-setup/1-Click-Install-Windows.bat`. It keeps the PC awake, sizes WSL memory, and installs Ubuntu 24.04.
-2. **Ubuntu (10 min).** Open Ubuntu 24.04 and run `bash vibe-mesh-setup/scripts/wsl-setup.sh`.
-3. **Mac (3 min).** Run `bash vibe-mesh-setup/scripts/mac-setup.sh`, then `ssh rtx-wsl`.
+1. **Windows (10 min).** Run `vibe-mesh-setup/1-Click-Install-Windows.bat` (read-only `--check` by default), then `--apply` as administrator. Apply keeps the PC awake, writes a safe `.wslconfig`, and installs Ubuntu 24.04.
+2. **Ubuntu (10 min).** Open Ubuntu 24.04 and run `bash vibe-mesh-setup/scripts/wsl-setup.sh --apply` after the default `--check`.
+3. **Mac (3 min).** Run `bash vibe-mesh-setup/scripts/mac-setup.sh --apply` after `--check`, then `ssh rtx-wsl`.
 4. **Phones (2 min).** Install Tailscale, open the cockpit URL from `tailscale serve`.
 
 Full 25-minute manual: [`docs/START-HERE.md`](docs/START-HERE.md) · [中文](docs/START-HERE.zh-CN.md)
@@ -87,6 +87,8 @@ Then open the `https://rtx-wsl.tailnet-name.ts.net` link on iPhone or iPad.
 | **Grok Build** | `grok login --device-auth` | `grok -p "…"` |
 | **Antigravity** | `agy login --no-browser` | `agy -p "…"` |
 | **OpenCode** | install `@opencode/cli` (not `opencode-ai`) | `opencode` |
+| **Cursor CLI** | `agent login` | `agent -p "…"` |
+| **Copilot / Kimi / Qwen / Cline / Hermes / DeepSeek** | each vendor login; no keys in `vibe.toml` | the matching binary on `PATH` |
 
 Claude warnings:
 
@@ -105,6 +107,7 @@ Hook copy-paste configs: [`docs/HOOKS.md`](docs/HOOKS.md).
 | [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`, two iPhones, iPad, cloud VMs, Herdr |
 | [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | Office-manager loop and 20-second prompts |
 | [`docs/HOOKS.md`](docs/HOOKS.md) | Copy-paste hook configs |
+| [`docs/VPN-AND-NETWORKING.md`](docs/VPN-AND-NETWORKING.md) | Tailscale coexistence with Clash, WARP, corporate VPNs, and phone single-VPN limits |
 
 ## Lanes and the 20-second prompt
 

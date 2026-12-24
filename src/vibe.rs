@@ -92,7 +92,18 @@ pub struct VibeConfig {
     #[serde(default)]
     pub notify: NotifyConfig,
     #[serde(default)]
+    pub tools: ToolsConfig,
+    #[serde(default)]
     pub lanes: Vec<LaneConfig>,
+}
+
+/// Optional CLI roster. Empty lists mean "use the built-in jubit roster".
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct ToolsConfig {
+    #[serde(default)]
+    pub core: Vec<String>,
+    #[serde(default)]
+    pub extra: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -228,6 +239,22 @@ max_slots = 2
         assert_eq!(cfg.lanes.len(), 1);
         assert_eq!(cfg.lanes[0].max_slots, 2);
         assert_eq!(cfg.lanes[0].agent, "claude");
+        assert!(cfg.tools.core.is_empty());
+    }
+
+    #[test]
+    fn parse_tools_roster() {
+        let cfg = parse_vibe_toml(
+            r#"
+[tools]
+core = ["claude", "codex", "grok", "cursor", "agent", "agy", "opencode"]
+extra = ["copilot", "deepseek", "hermes", "cline", "kimi", "qwen"]
+"#,
+        )
+        .unwrap();
+        assert!(cfg.tools.core.contains(&"agent".into()));
+        assert!(cfg.tools.extra.contains(&"qwen".into()));
+        assert!(!cfg.tools.extra.iter().any(|name| name.contains("KEY")));
     }
 
     #[test]

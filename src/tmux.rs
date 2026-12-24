@@ -91,13 +91,5 @@ pub fn send_reply(session: &str, message: &str) -> Result<(), String> {
 }
 
 pub fn agent_command(agent: &str) -> String {
-    match agent {
-        "claude" => "claude".into(),
-        "codex" => "codex".into(),
-        "grok" => "grok".into(),
-        "agy" => "agy".into(),
-        "opencode" => "opencode".into(),
-        other if !other.is_empty() => other.into(),
-        _ => "claude".into(),
-    }
+    crate::roster::launch_binary(agent)
 }

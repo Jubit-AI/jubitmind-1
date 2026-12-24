@@ -1,3 +1,10 @@
+use crate::collision::detect_live;
+use crate::netcheck::{
+    live_tailscale_status, parse_tailscale_status, proxy_env_from_process, proxy_hints,
+    tailscale_hints, tun_device_present, VPN_DOC,
+};
+use crate::roster::{all_agent_clis, HELPER_CLIS};
+use crate::status::{default_scan_roots, discover};
 use serde::Serialize;
 use std::env;
 use std::process::Command;
@@ -34,7 +41,18 @@ pub fn run_doctor() -> DoctorReport {
         "Install tmux so agents survive sleep and SSH drops.",
     ));
     checks.push(cmd_check("node", &["--version"], "Install Node 22."));
-    for bin in ["claude", "codex", "grok", "agy", "opencode", "herdr"] {
+    for bin in all_agent_clis() {
+        checks.push(which_check(bin));
+    }
+    if which("cursor-agent") && !which("agent") {
+        checks.push(Check {
+            name: "cursor-agent".into(),
+            ok: true,
+            detail: first_line_of("cursor-agent", &["--version"]).unwrap_or_else(|| "found".into()),
+            hint: String::new(),
+        });
+    }
+    for bin in HELPER_CLIS {
         checks.push(which_check(bin));
     }
     if which("hc") && !which("herdr") {
@@ -43,6 +61,59 @@ pub fn run_doctor() -> DoctorReport {
             ok: true,
             detail: first_line_of("hc", &["--version"]).unwrap_or_else(|| "found".into()),
             hint: String::new(),
+        });
+    }
+
+    for hint in proxy_hints(&proxy_env_from_process()) {
+        if !hint.hint.is_empty() {
+            warnings.push(hint.hint.clone());
+        }
+        checks.push(Check {
+            name: hint.name,
+            ok: hint.ok,
+            detail: hint.detail,
+            hint: hint.hint,
+        });
+    }
+
+    if let Some(json) = live_tailscale_status() {
+        let net = parse_tailscale_status(&json);
+        for hint in tailscale_hints(&net, tun_device_present()) {
+            if !hint.hint.is_empty() {
+                warnings.push(hint.hint.clone());
+            }
+            checks.push(Check {
+                name: hint.name,
+                ok: hint.ok,
+                detail: hint.detail,
+                hint: hint.hint,
+            });
+        }
+    } else if which("tailscale") {
+        warnings.push(format!(
+            "tailscale status --json failed. If a VPN or proxy is intercepting Tailscale, see {VPN_DOC}."
+        ));
+    }
+
+    let cwd = env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let fleet = discover(&default_scan_roots(None));
+    let collisions = detect_live(&cwd, &fleet.worktrees);
+    if collisions.is_empty() {
+        checks.push(Check {
+            name: "worktrees".into(),
+            ok: true,
+            detail: "no overlapping worktree paths or duplicate fleet sessions".into(),
+            hint: String::new(),
+        });
+    } else {
+        for collision in &collisions {
+            warnings.push(collision.detail.clone());
+        }
+        checks.push(Check {
+            name: "worktrees".into(),
+            ok: false,
+            detail: format!("{} collision(s)", collisions.len()),
+            hint: "Keep one agent on one worktree and one branch. Run jubit status.".into(),
         });
     }
 
@@ -119,7 +190,9 @@ fn tailscale_check() -> Check {
             ok: true,
             detail: format!("IPv4 {ip}"),
             hint: if is_wsl() {
-                "WSL guest: confirm the Windows host is not also running a second Tailscale.".into()
+                format!(
+                    "WSL guest: confirm the Windows host is not also running a second Tailscale. VPN/proxy coexistence: {VPN_DOC}"
+                )
             } else {
                 String::new()
             },
@@ -128,7 +201,9 @@ fn tailscale_check() -> Check {
             name: "tailscale".into(),
             ok: false,
             detail: "tailscale ip -4 failed".into(),
-            hint: "Install Tailscale and sign in. On Windows+WSL, run Tailscale on the Windows host only.".into(),
+            hint: format!(
+                "Install Tailscale and sign in. On Windows+WSL, run Tailscale on the Windows host only. If Clash, WARP, or a corporate VPN is running, see {VPN_DOC}."
+            ),
         },
     }
 }
@@ -137,11 +212,10 @@ pub fn render_human(report: &DoctorReport) -> String {
     let mut out = String::from("JubitMind health report\n=======================\n");
     for check in &report.checks {
         let mark = if check.ok { "ok  " } else { "miss" };
-        out.push_str(&format!("[{mark}] {:<12} {}\n", check.name, check.detail));
-        if !check.ok && !check.hint.is_empty() {
-            out.push_str(&format!("       hint: {}\n", check.hint));
-        } else if check.ok && !check.hint.is_empty() {
-            out.push_str(&format!("       note: {}\n", check.hint));
+        out.push_str(&format!("[{mark}] {:<14} {}\n", check.name, check.detail));
+        if !check.hint.is_empty() {
+            let label = if check.ok { "note" } else { "hint" };
+            out.push_str(&format!("       {label}: {}\n", check.hint));
         }
     }
     if !report.warnings.is_empty() {
@@ -249,5 +323,21 @@ mod tests {
         assert!(text.contains("Copy-paste summary"));
         assert!(text.contains("git: ok"));
         assert!(text.contains("ANTHROPIC_API_KEY"));
+    }
+
+    #[test]
+    fn doctor_lists_expanded_cli_roster() {
+        let report = run_doctor();
+        for bin in [
+            "claude", "codex", "grok", "cursor", "agent", "agy", "opencode", "copilot", "deepseek",
+            "hermes", "cline", "kimi", "qwen",
+        ] {
+            assert!(
+                report.checks.iter().any(|c| c.name == bin),
+                "doctor missing CLI check {bin}"
+            );
+        }
+        assert!(report.checks.iter().any(|c| c.name == "proxy-env"));
+        assert!(report.checks.iter().any(|c| c.name == "worktrees"));
     }
 }

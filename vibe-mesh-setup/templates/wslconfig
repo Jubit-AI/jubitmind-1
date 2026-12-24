@@ -1,0 +1,14 @@
+# JubitMind engine-room .wslconfig
+# autoMemoryReclaim belongs under [experimental]. Putting it under [wsl2]
+# triggers: Unknown key 'wsl2.autoMemoryReclaim'
+
+[wsl2]
+memory=24GB
+networkingMode=mirrored
+swapFile=D:\\WSL\\swap.vhdx
+
+[experimental]
+autoMemoryReclaim=gradual
+
+# Cache offload (not a .wslconfig key): keep bulky bake / npm / Hugging Face
+# caches on D:\JubuddyAssetFactory\cache\* instead of the Windows system disk.
