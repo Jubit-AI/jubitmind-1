@@ -264,9 +264,10 @@ fn set_updates_status_file() {
 fn init_scaffolds_repo() {
     let repo = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
-    let output = Command::new(bin())
+    let mut cmd = Command::new(bin());
+    isolate_home(&mut cmd, home.path());
+    let output = cmd
         .current_dir(repo.path())
-        .env("HOME", home.path())
         .args(["init"])
         .output()
         .unwrap();
@@ -296,9 +297,10 @@ fn init_install_hooks_keeps_user_keys() {
         r#"{"theme":"light","hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo keep"}]}]}}"#,
     )
     .unwrap();
-    let output = Command::new(bin())
+    let mut cmd = Command::new(bin());
+    isolate_home(&mut cmd, home.path());
+    let output = cmd
         .current_dir(repo.path())
-        .env("HOME", home.path())
         .args(["init", "--install-hooks"])
         .output()
         .unwrap();
@@ -327,19 +329,13 @@ fn logs_cli_prints_fallback_without_tmux() {
         "",
     );
     let fake_bin = root.path().join("bin");
-    fs::create_dir_all(&fake_bin).unwrap();
-    let tmux = fake_bin.join("tmux");
-    fs::write(&tmux, "#!/bin/sh\nexit 1\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = fs::metadata(&tmux).unwrap().permissions();
-        perms.set_mode(0o755);
-        fs::set_permissions(&tmux, perms).unwrap();
-    }
-    let old_path = std::env::var("PATH").unwrap_or_default();
+    write_fake_tmux(
+        &fake_bin,
+        "#!/bin/sh\nexit 1\n",
+        "@echo off\r\nexit /b 1\r\n",
+    );
     let output = Command::new(bin())
-        .env("PATH", format!("{}:{old_path}", fake_bin.display()))
+        .env("PATH", prepend_path(&fake_bin))
         .args([
             "logs",
             "hud",
@@ -372,23 +368,13 @@ fn logs_cli_prints_captured_pane() {
         "",
     );
     let fake_bin = root.path().join("bin");
-    fs::create_dir_all(&fake_bin).unwrap();
-    let tmux = fake_bin.join("tmux");
-    fs::write(
-        &tmux,
+    write_fake_tmux(
+        &fake_bin,
         "#!/bin/sh\nif [ \"$1\" = \"has-session\" ]; then exit 0; fi\nif [ \"$1\" = \"capture-pane\" ]; then echo pane-line-from-hud; exit 0; fi\nexit 0\n",
-    )
-    .unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = fs::metadata(&tmux).unwrap().permissions();
-        perms.set_mode(0o755);
-        fs::set_permissions(&tmux, perms).unwrap();
-    }
-    let old_path = std::env::var("PATH").unwrap_or_default();
+        "@echo off\r\nif \"%~1\"==\"has-session\" exit /b 0\r\nif \"%~1\"==\"capture-pane\" (\r\n  echo pane-line-from-hud\r\n  exit /b 0\r\n)\r\nexit /b 0\r\n",
+    );
     let output = Command::new(bin())
-        .env("PATH", format!("{}:{old_path}", fake_bin.display()))
+        .env("PATH", prepend_path(&fake_bin))
         .args(["logs", "hud", "--root", root.path().to_str().unwrap()])
         .output()
         .unwrap();
@@ -467,4 +453,35 @@ fn git(dir: &Path, args: &[&str]) {
         .status()
         .unwrap();
     assert!(status.success(), "git {args:?} failed");
+}
+
+fn isolate_home(cmd: &mut Command, home: &Path) {
+    cmd.env("HOME", home);
+    cmd.env("USERPROFILE", home);
+}
+
+fn prepend_path(dir: &Path) -> std::ffi::OsString {
+    let old_path = std::env::var_os("PATH").unwrap_or_default();
+    let mut parts = vec![dir.to_path_buf()];
+    parts.extend(std::env::split_paths(&old_path));
+    std::env::join_paths(parts).unwrap()
+}
+
+fn write_fake_tmux(dir: &Path, unix_body: &str, windows_body: &str) {
+    fs::create_dir_all(dir).unwrap();
+    #[cfg(windows)]
+    {
+        let _ = unix_body;
+        fs::write(dir.join("tmux.cmd"), windows_body).unwrap();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = windows_body;
+        let path = dir.join("tmux");
+        fs::write(&path, unix_body).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&path, perms).unwrap();
+    }
 }

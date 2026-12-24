@@ -1,5 +1,6 @@
 //! Git worktree collision detection for `jubit status` and `jubit doctor`.
 
+use crate::doctor::command_for;
 use crate::status::WorktreeView;
 use crate::vibe::AgentState;
 use serde::Serialize;
@@ -89,7 +90,7 @@ pub fn inspect_repo(repo: &Path) -> Vec<GitWorktree> {
 }
 
 pub fn live_tmux_sessions() -> Vec<(String, PathBuf)> {
-    let output = Command::new("tmux")
+    let output = command_for("tmux")
         .args(["list-sessions", "-F", "#{session_name}"])
         .output();
     let Ok(out) = output else {
@@ -250,7 +251,7 @@ pub fn paths_overlap(a: &Path, b: &Path) -> bool {
 }
 
 fn tmux_session_path(session: &str) -> Option<PathBuf> {
-    let output = Command::new("tmux")
+    let output = command_for("tmux")
         .args([
             "display-message",
             "-p",

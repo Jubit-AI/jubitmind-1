@@ -8,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
-use std::process::Command;
 
 pub const VPN_DOC: &str = "docs/VPN-AND-NETWORKING.md";
 
@@ -246,7 +245,7 @@ pub fn is_cgnat(addr: Ipv4Addr) -> bool {
 }
 
 pub fn live_tailscale_status() -> Option<Value> {
-    let output = Command::new("tailscale")
+    let output = crate::doctor::command_for("tailscale")
         .args(["status", "--json"])
         .output()
         .ok()?;

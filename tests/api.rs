@@ -41,6 +41,48 @@ fn app(root: &Path) -> axum::Router {
     })
 }
 
+fn tmux_can_start_session() -> bool {
+    let session = format!("jubit-probe-{}", std::process::id());
+    let started = Command::new("tmux")
+        .args(["new-session", "-d", "-s", &session])
+        .status();
+    let ok = started.map(|s| s.success()).unwrap_or(false);
+    if ok {
+        let _ = Command::new("tmux")
+            .args(["kill-session", "-t", &session])
+            .status();
+    }
+    ok
+}
+
+fn skip_without_tmux() -> bool {
+    if tmux_can_start_session() {
+        false
+    } else {
+        eprintln!("skipping: tmux is not available to start a session");
+        true
+    }
+}
+
+fn pane_hold_command() -> [&'static str; 3] {
+    #[cfg(windows)]
+    {
+        [
+            "cmd",
+            "/C",
+            "echo Allow bash for src/ui?& echo waiting on permission& timeout /t 30 /nobreak >nul",
+        ]
+    }
+    #[cfg(not(windows))]
+    {
+        [
+            "sh",
+            "-c",
+            "echo 'Allow bash for src/ui?'; echo 'waiting on permission'; sleep 30",
+        ]
+    }
+}
+
 #[tokio::test]
 async fn health_ok() {
     let root = fixture_root();
@@ -82,6 +124,9 @@ async fn status_returns_three_worktrees() {
 
 #[tokio::test]
 async fn reply_sends_tmux_and_marks_working() {
+    if skip_without_tmux() {
+        return;
+    }
     let root = fixture_root();
     let session = format!("jubit-hud-reply-{}", std::process::id());
     let dir = root.path().join("wt-hud");
@@ -130,6 +175,9 @@ async fn cockpit_html_is_embedded() {
 
 #[tokio::test]
 async fn logs_returns_tmux_pane_text() {
+    if skip_without_tmux() {
+        return;
+    }
     let root = fixture_root();
     let session = format!("jubit-hud-{}", std::process::id());
     let dir = root.path().join("wt-hud");
@@ -137,15 +185,16 @@ async fn logs_returns_tmux_pane_text() {
     status.tmux_session = session.clone();
     jubit::vibe::write_status(&dir, &status).unwrap();
 
+    let hold = pane_hold_command();
     let started = Command::new("tmux")
         .args([
             "new-session",
             "-d",
             "-s",
             &session,
-            "sh",
-            "-c",
-            "echo 'Allow bash for src/ui?'; echo 'waiting on permission'; sleep 30",
+            hold[0],
+            hold[1],
+            hold[2],
         ])
         .status()
         .unwrap();
