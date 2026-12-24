@@ -1,0 +1,28 @@
+# Copy to vibe.toml in the repo root. jubit reads this when present.
+
+[project]
+name = "my-app"
+preview_url = "http://127.0.0.1:3000"
+
+[notify]
+provider = "ntfy"          # "ntfy" | "none"
+topic_env = "JUBIT_NTFY_TOPIC"
+server = "https://ntfy.sh"
+
+[[lanes]]
+name = "ui"
+agent = "claude"
+paths = ["src/ui", "src/app"]
+max_slots = 2
+
+[[lanes]]
+name = "api"
+agent = "codex"
+paths = ["src/api", "server"]
+max_slots = 2
+
+[[lanes]]
+name = "infra"
+agent = "grok"
+paths = ["scripts", "infra"]
+max_slots = 1

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111418" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>JubitMind</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <strong>JubitMind</strong>
+        <span>Fleet cockpit</span>
+      </div>
+      <div class="counts" id="counts">
+        <span class="pill blocked">🟡 Blocked <b id="n-blocked">0</b></span>
+        <span class="pill ready">🟢 Ready <b id="n-ready">0</b></span>
+        <span class="pill working">⚙️ Working <b id="n-working">0</b></span>
+        <span class="pill live" id="live">connecting</span>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <h2>Needs You</h2>
+        <div id="blocked" class="stack"></div>
+      </section>
+      <section>
+        <h2>Ready to Preview</h2>
+        <div id="ready" class="stack"></div>
+      </section>
+      <section>
+        <h2>Working</h2>
+        <div id="working" class="quiet"></div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

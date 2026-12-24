@@ -1,30 +1,9 @@
-node_modules/
-dist/
-dist-electron/
-dist-electron-ts/
-providers.json
-/conversations/
-/data/
-!/data/demo-sessions/
-*.bak
-*.tmp
+/target
+**/*.rs.bk
+.vibe/
+vibe.toml
+.DS_Store
 .env
 .env.local
-.DS_Store
-.vercel
-
-# Python sidecar
-__pycache__/
-*.pyc
-sidecar/config.json
-sidecar/data/
-sidecar/.venv/
-sidecar/dist/
-sidecar/build/
-*.spec.bak
-
-# Generated launcher scripts
-start.sh
-start-dev.sh
-start.bat
-start-dev.bat
+*.tmp
+*.bak

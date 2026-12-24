@@ -1,0 +1,226 @@
+use serde::Serialize;
+use std::env;
+use std::process::Command;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Check {
+    pub name: String,
+    pub ok: bool,
+    pub detail: String,
+    pub hint: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DoctorReport {
+    pub ok: bool,
+    pub checks: Vec<Check>,
+    pub warnings: Vec<String>,
+}
+
+pub fn run_doctor() -> DoctorReport {
+    let mut checks = Vec::new();
+    let mut warnings: Vec<String> = Vec::new();
+
+    checks.push(cmd_check(
+        "nvidia-smi",
+        &["--query-gpu=name,memory.total", "--format=csv,noheader"],
+        "GPU is optional on a laptop; required on the RTX engine room.",
+    ));
+    checks.push(tailscale_check());
+    checks.push(cmd_check("git", &["--version"], "Install git."));
+    checks.push(cmd_check(
+        "tmux",
+        &["-V"],
+        "Install tmux so agents survive sleep and SSH drops.",
+    ));
+    checks.push(cmd_check("node", &["--version"], "Install Node 22."));
+    for bin in ["claude", "codex", "grok", "agy", "opencode", "herdr"] {
+        checks.push(which_check(bin));
+    }
+    if which("hc") && !which("herdr") {
+        checks.push(Check {
+            name: "hc".into(),
+            ok: true,
+            detail: first_line_of("hc", &["--version"]).unwrap_or_else(|| "found".into()),
+            hint: String::new(),
+        });
+    }
+
+    if env::var_os("ANTHROPIC_API_KEY").is_some() {
+        warnings.push(
+            "ANTHROPIC_API_KEY is exported. Claude Code will bill API rates instead of your Pro/Max subscription. Run: unset ANTHROPIC_API_KEY".into(),
+        );
+    }
+
+    if is_wsl() {
+        warnings.push(
+            "This shell is WSL. If Tailscale is already running on the Windows host, do not also run Tailscale inside WSL.".into(),
+        );
+        if windows_tailscale_present() {
+            warnings.push(
+                "Windows Tailscale was detected from WSL. Keep Tailscale on the Windows host only."
+                    .into(),
+            );
+        }
+    }
+
+    let ok = checks.iter().filter(|c| is_required(&c.name)).all(|c| c.ok)
+        && warnings.iter().all(|w| !w.contains("ANTHROPIC_API_KEY"));
+    DoctorReport {
+        ok,
+        checks,
+        warnings,
+    }
+}
+
+fn is_required(name: &str) -> bool {
+    matches!(name, "git" | "tmux" | "node")
+}
+
+fn cmd_check(bin: &str, args: &[&str], hint: &str) -> Check {
+    match first_line_of(bin, args) {
+        Some(detail) => Check {
+            name: bin.into(),
+            ok: true,
+            detail,
+            hint: String::new(),
+        },
+        None => Check {
+            name: bin.into(),
+            ok: false,
+            detail: "not found".into(),
+            hint: hint.into(),
+        },
+    }
+}
+
+fn which_check(bin: &str) -> Check {
+    if which(bin) {
+        Check {
+            name: bin.into(),
+            ok: true,
+            detail: first_line_of(bin, &["--version"]).unwrap_or_else(|| "found".into()),
+            hint: String::new(),
+        }
+    } else {
+        Check {
+            name: bin.into(),
+            ok: false,
+            detail: "not found".into(),
+            hint: format!("Install {bin} and sign in with your subscription."),
+        }
+    }
+}
+
+fn tailscale_check() -> Check {
+    match first_line_of("tailscale", &["ip", "-4"]) {
+        Some(ip) => Check {
+            name: "tailscale".into(),
+            ok: true,
+            detail: format!("IPv4 {ip}"),
+            hint: if is_wsl() {
+                "WSL guest: confirm the Windows host is not also running a second Tailscale.".into()
+            } else {
+                String::new()
+            },
+        },
+        None => Check {
+            name: "tailscale".into(),
+            ok: false,
+            detail: "tailscale ip -4 failed".into(),
+            hint: "Install Tailscale and sign in. On Windows+WSL, run Tailscale on the Windows host only.".into(),
+        },
+    }
+}
+
+pub fn render_human(report: &DoctorReport) -> String {
+    let mut out = String::from("JubitMind health report\n=======================\n");
+    for check in &report.checks {
+        let mark = if check.ok { "ok  " } else { "miss" };
+        out.push_str(&format!("[{mark}] {:<12} {}\n", check.name, check.detail));
+        if !check.ok && !check.hint.is_empty() {
+            out.push_str(&format!("       hint: {}\n", check.hint));
+        } else if check.ok && !check.hint.is_empty() {
+            out.push_str(&format!("       note: {}\n", check.hint));
+        }
+    }
+    if !report.warnings.is_empty() {
+        out.push_str("\nWarnings\n--------\n");
+        for warning in &report.warnings {
+            out.push_str(&format!("! {warning}\n"));
+        }
+    }
+    out.push_str("\nCopy-paste summary\n------------------\n");
+    for check in &report.checks {
+        out.push_str(&format!(
+            "{}: {}\n",
+            check.name,
+            if check.ok { "ok" } else { "missing" }
+        ));
+    }
+    out
+}
+
+fn which(bin: &str) -> bool {
+    Command::new("sh")
+        .args(["-c", &format!("command -v {bin} >/dev/null 2>&1")])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn first_line_of(bin: &str, args: &[&str]) -> Option<String> {
+    let output = Command::new(bin).args(args).output().ok()?;
+    if !output.status.success() && output.stdout.is_empty() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().next().unwrap_or("").trim();
+    if line.is_empty() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        let line = err.lines().next().unwrap_or("").trim();
+        if line.is_empty() {
+            None
+        } else {
+            Some(line.to_string())
+        }
+    } else {
+        Some(line.to_string())
+    }
+}
+
+pub fn is_wsl() -> bool {
+    std::fs::read_to_string("/proc/version")
+        .map(|s| s.to_ascii_lowercase().contains("microsoft"))
+        .unwrap_or(false)
+}
+
+fn windows_tailscale_present() -> bool {
+    which("tailscale.exe")
+        || std::path::Path::new("/mnt/c/Program Files/Tailscale/tailscale.exe").exists()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn human_report_is_copy_pasteable() {
+        let report = DoctorReport {
+            ok: true,
+            checks: vec![Check {
+                name: "git".into(),
+                ok: true,
+                detail: "git version 2".into(),
+                hint: String::new(),
+            }],
+            warnings: vec![
+                "ANTHROPIC_API_KEY is exported. Claude Code will bill API rates instead of your Pro/Max subscription. Run: unset ANTHROPIC_API_KEY".into(),
+            ],
+        };
+        let text = render_human(&report);
+        assert!(text.contains("Copy-paste summary"));
+        assert!(text.contains("git: ok"));
+        assert!(text.contains("ANTHROPIC_API_KEY"));
+    }
+}

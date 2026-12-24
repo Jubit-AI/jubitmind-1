@@ -1,0 +1,278 @@
+use jubit::status::discover;
+use jubit::vibe::{read_status, write_status, AgentState, StatusFile};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+fn bin() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_jubit"))
+}
+
+fn write_wt(root: &Path, name: &str, state: AgentState, agent: &str, summary: &str, preview: &str) {
+    let dir = root.join(format!("wt-{name}"));
+    fs::create_dir_all(&dir).unwrap();
+    write_status(
+        &dir,
+        &StatusFile::new(
+            agent,
+            name,
+            state,
+            summary,
+            preview,
+            format!("jubit-{name}"),
+        ),
+    )
+    .unwrap();
+}
+
+#[test]
+fn status_json_lists_fixture_worktrees() {
+    let root = tempfile::tempdir().unwrap();
+    write_wt(
+        root.path(),
+        "hud",
+        AgentState::Blocked,
+        "claude",
+        "Need a screenshot",
+        "",
+    );
+    write_wt(
+        root.path(),
+        "api",
+        AgentState::Ready,
+        "codex",
+        "API ready",
+        "http://127.0.0.1:3000",
+    );
+    write_wt(
+        root.path(),
+        "3d",
+        AgentState::Working,
+        "grok",
+        "Meshing",
+        "",
+    );
+
+    let output = Command::new(bin())
+        .args(["status", "--json", "--root", root.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["counts"]["blocked"], 1);
+    assert_eq!(value["counts"]["ready"], 1);
+    assert_eq!(value["counts"]["working"], 1);
+    let tasks: Vec<_> = value["worktrees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["task"].as_str().unwrap().to_string())
+        .collect();
+    assert!(tasks.contains(&"hud".into()));
+    assert!(tasks.contains(&"api".into()));
+    assert!(tasks.contains(&"3d".into()));
+}
+
+#[test]
+fn hook_cli_adapters_update_status() {
+    let cases = [
+        (
+            "claude",
+            "Stop",
+            r#"{"last_assistant_message":"done"}"#,
+            AgentState::Ready,
+        ),
+        (
+            "claude",
+            "Notification",
+            r#"{"notification_type":"permission_prompt","message":"Allow bash?"}"#,
+            AgentState::Blocked,
+        ),
+        (
+            "codex",
+            "notify",
+            r#"{"type":"agent-turn-complete"}"#,
+            AgentState::Ready,
+        ),
+        ("codex", "PermissionRequest", r#"{}"#, AgentState::Blocked),
+        ("grok", "Stop", r#"{}"#, AgentState::Ready),
+        ("agy", "Stop", r#"{"fullyIdle":true}"#, AgentState::Ready),
+        (
+            "opencode",
+            "session.idle",
+            r#"{"type":"session.idle"}"#,
+            AgentState::Ready,
+        ),
+        (
+            "opencode",
+            "permission.asked",
+            r#"{"type":"permission.asked"}"#,
+            AgentState::Blocked,
+        ),
+    ];
+
+    for (agent, event, payload, expected) in cases {
+        let dir = tempfile::tempdir().unwrap();
+        write_status(
+            dir.path(),
+            &StatusFile::new(agent, "ui", AgentState::Working, "start", "", "jubit-x"),
+        )
+        .unwrap();
+        let mut child = Command::new(bin())
+            .args([
+                "hook",
+                agent,
+                event,
+                "--worktree",
+                dir.path().to_str().unwrap(),
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        use std::io::Write;
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(payload.as_bytes())
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(
+            output.status.success(),
+            "{agent} {event}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let status = read_status(dir.path()).unwrap();
+        assert_eq!(status.state, expected, "{agent} {event}");
+    }
+}
+
+#[test]
+fn hook_cli_accepts_empty_stdin() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = Command::new(bin())
+        .args([
+            "hook",
+            "claude",
+            "Stop",
+            "--worktree",
+            dir.path().to_str().unwrap(),
+        ])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(read_status(dir.path()).unwrap().state, AgentState::Ready);
+}
+
+#[test]
+fn wt_creates_worktree_and_honors_no_launch() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "-b", "main"]);
+    git(&repo, &["config", "user.email", "dev@example.com"]);
+    git(&repo, &["config", "user.name", "Dev"]);
+    fs::write(repo.join("README.md"), "demo\n").unwrap();
+    fs::write(
+        repo.join("vibe.toml"),
+        r#"
+[project]
+name = "demo"
+preview_url = "http://127.0.0.1:4173"
+
+[[lanes]]
+name = "ui"
+agent = "claude"
+paths = ["src"]
+max_slots = 1
+"#,
+    )
+    .unwrap();
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-m", "init"]);
+    git(&repo, &["remote", "add", "origin", repo.to_str().unwrap()]);
+    git(&repo, &["fetch"]);
+
+    let output = Command::new(bin())
+        .current_dir(&repo)
+        .args(["wt", "hud", "--lane", "ui", "--base", "HEAD", "--no-launch"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let wt = tmp.path().join("wt-hud");
+    assert!(wt.join(".vibe/status.json").is_file());
+    let status = read_status(&wt).unwrap();
+    assert_eq!(status.state, AgentState::Working);
+    assert_eq!(status.lane, "ui");
+    assert_eq!(status.tmux_session, "jubit-hud");
+
+    let blocked = Command::new(bin())
+        .current_dir(&repo)
+        .args(["wt", "nav", "--lane", "ui", "--base", "HEAD", "--no-launch"])
+        .output()
+        .unwrap();
+    assert!(!blocked.status.success());
+    let err = String::from_utf8_lossy(&blocked.stderr);
+    assert!(err.contains("full"), "{err}");
+}
+
+#[test]
+fn set_updates_status_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = Command::new(bin())
+        .current_dir(dir.path())
+        .args([
+            "set",
+            "ready",
+            "-m",
+            "HUD is ready",
+            "--preview",
+            "http://127.0.0.1:3000",
+            "--agent",
+            "claude",
+            "--lane",
+            "ui",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let status = read_status(dir.path()).unwrap();
+    assert_eq!(status.state, AgentState::Ready);
+    assert_eq!(status.summary, "HUD is ready");
+}
+
+#[test]
+fn discover_helper_sees_siblings() {
+    let root = tempfile::tempdir().unwrap();
+    write_wt(root.path(), "hud", AgentState::Blocked, "claude", "x", "");
+    let report = discover(&[root.path().to_path_buf()]);
+    assert_eq!(report.worktrees.len(), 1);
+}
+
+fn git(dir: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .status()
+        .unwrap();
+    assert!(status.success(), "git {args:?} failed");
+}
