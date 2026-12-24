@@ -13,6 +13,7 @@ Chinese version: [`START-HERE.zh-CN.md`](START-HERE.zh-CN.md)
 
 Related deep dives:
 
+- MacBook-first hub, three RTX bridges, local-only subscriptions: [`MACBOOK-FIRST-HUB.md`](MACBOOK-FIRST-HUB.md)
 - Subscriptions and slot budgets: [`SUBSCRIPTIONS.md`](SUBSCRIPTIONS.md)
 - Phones, Tailscale HTTPS, remote runtimes: [`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md)
 - Daily office-manager routine: [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md)
@@ -25,14 +26,14 @@ Related deep dives:
 
 | Device | Role |
 | --- | --- |
-| Windows PC with NVIDIA RTX GPU | Engine room. Agents run here. |
-| MacBook | Desk. SSH in, review, steer. |
+| MacBook | Only daily cockpit. Coding UI, diffs, steering. |
+| Windows PC with NVIDIA RTX GPU | Headless engine room and storage vault. Agents run here. |
 | iPad mini | Radar. Leave the cockpit open. |
 | iPhone A | Voice commander. Dictate replies. |
 | iPhone B | Live QA. Open preview links. |
 | GL.iNet Comet IP-KVM (optional) | Rescue hatch if the PC screen is gone. |
 
-Accounts you already pay for (any subset is fine): Claude Pro/Max/Ultra, ChatGPT Plus/Pro, Grok, Google Antigravity, OpenCode via ChatGPT or local Claude.
+Accounts you already pay for (any subset is fine): Claude Pro/Max/Ultra, ChatGPT Plus/Pro, Grok, Google Antigravity, OpenCode via ChatGPT or local Claude. Sign in on **your** devices. JubitMind does not store those sessions.
 
 **One Tailscale rule, forever:** one machine, one Tailscale. If Windows already runs Tailscale, do **not** also run Tailscale inside WSL.
 
@@ -186,7 +187,7 @@ Change `User` if your Ubuntu username is not `ubuntu`.
 
 Phones and the iPad: install Tailscale from the App Store, sign in to the **same** account, and leave it connected.
 
-`--apply` on the Mac also writes `~/.tmux.conf` (`set -g allow-passthrough on`) and `~/.ssh/config.d/jubit-fleet.conf` with `LocalForward 8082 localhost:8082`.
+`--apply` on the Mac also writes `~/.tmux.conf` (`set -g allow-passthrough on`), `~/.ssh/config.d/jubit-fleet.conf` with `LocalForward 8082 localhost:8082`, and `~/.jubit/mac-helpers.sh` (`rtx`, `rtx-wt`, `rtx-gate`). Heavy worktrees can be offloaded with `bash vibe-mesh-setup/scripts/rtx-offload.sh`.
 
 If Clash, WARP, Screen Time, or a corporate VPN is running, follow [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) before you debug SSH.
 

@@ -11,9 +11,9 @@ You are a calm setup helper for JubitMind. I am not a networking expert. Use sho
 
 ## What I am building / 我在搭什么
 
-A Windows PC with an NVIDIA GPU is the engine room. Ubuntu 24.04 runs inside WSL2. A MacBook, iPad, and phones join over Tailscale. JubitMind (`jubit`) shows which coding agents need me.
+The MacBook is my only daily cockpit. A Windows PC with an NVIDIA GPU is the headless engine room and storage vault. Ubuntu 24.04 runs inside WSL2. iPad and phones join over Tailscale only to approve, preview, or dispatch. JubitMind (`jubit`) shows which coding agents need me. My vendor subscriptions stay on my own devices; do not ask me to paste tokens.
 
-Windows + NVIDIA 显卡是机房。WSL2 里跑 Ubuntu 24.04。MacBook、iPad、手机通过 Tailscale 加入。`jubit` 告诉我哪个编程助手在等我。
+MacBook 是我唯一的日常驾驶舱。Windows + NVIDIA 显卡是无头机房和保险库。WSL2 里跑 Ubuntu 24.04。iPad 和手机通过 Tailscale 加入，只做审批、预览或派活。`jubit` 告诉我哪个编程助手在等我。订阅登录留在我自己的设备上；不要让我把 token 贴出来。
 
 ## Checks / 请帮我检查
 

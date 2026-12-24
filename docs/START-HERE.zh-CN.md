@@ -2,7 +2,7 @@
 
 这是完整的第一次安装手册。请按顺序做。你不需要成为网络专家。下面的命令都可以直接复制。
 
-人类同时盯住的上限大约是 12 到 16 个智能体。瓶颈是注意力，不是再买一台更烫的笔记本。把五台设备收成一座星型指挥部：MacBook 当执行官办公桌，RTX 3080 当引擎室，移动端只负责雷达、语音审批和真机验收。
+人类同时盯住的上限大约是 12 到 16 个智能体。瓶颈是注意力，不是再买一台更烫的笔记本。把五台设备收成一座星型指挥部：MacBook 是唯一日常驾驶舱，RTX 3080 是无头引擎室和大容量保险库，移动端只负责雷达、语音审批和真机验收。订阅登录只留在你自己的设备上。
 
 做完后你会得到：
 
@@ -15,6 +15,7 @@
 
 延伸阅读：
 
+- MacBook 优先架构、三条桥、订阅只留本机：[`MACBOOK-FIRST-HUB.zh-CN.md`](MACBOOK-FIRST-HUB.zh-CN.md)
 - 订阅和名额预算：[`SUBSCRIPTIONS.md`](SUBSCRIPTIONS.md)
 - 手机、Tailscale HTTPS、远程运行环境：[`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md)
 - VPN / 代理共存（Clash、WARP、公司 VPN、手机单 VPN）：[`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
@@ -27,8 +28,8 @@
 
 | 设备 | 角色 | 你在上面做什么 |
 | --- | --- | --- |
-| **MacBook** | 执行官办公桌（Executive Desk） | 审阅 Diff、SSH、调度智能体。保持轻、静、凉。 |
-| **Windows RTX 3080** | 后勤引擎室（Engine Room） | 插电常开。WSL2 跑助手、构建、测试、CUDA。 |
+| **MacBook** | 唯一日常驾驶舱 | 全部编码界面、Diff、品味检查、调度智能体。保持轻、静、凉。 |
+| **Windows RTX 3080** | 无头引擎室 + 保险库 | 插电常开，不当日常座位。WSL2 跑助手、构建、测试、CUDA。大文件走 SMB。 |
 | **iPad mini** | 空中交通管制雷达 | 桌上当第二屏；离开桌子时盯驾驶舱。 |
 | **iPhone A** | 语音指挥官 | 只处理 Blocked / PR Ready。10 秒口述 A/B 决定。 |
 | **iPhone B** | 真机验收玻璃屏 | 常亮预览，例如 `http://rtx-wsl:8082`。 |
@@ -36,8 +37,8 @@
 
 ```mermaid
 flowchart TB
-  Mac["MacBook<br/>执行官办公桌"]
-  RTX["RTX 3080 + WSL2<br/>后勤引擎室"]
+  Mac["MacBook<br/>日常驾驶舱"]
+  RTX["RTX 3080 + WSL2<br/>无头引擎室 + 保险库"]
   iPad["iPad mini<br/>雷达"]
   PhoneA["iPhone A<br/>语音指挥官"]
   PhoneB["iPhone B<br/>真机验收玻璃屏"]
@@ -211,6 +212,9 @@ Mac 安装脚本在 `--apply` 时还会写入：
 
 - `~/.tmux.conf`：`set -g allow-passthrough on`
 - `~/.ssh/config.d/jubit-fleet.conf`：`LocalForward 8082 localhost:8082`
+- `~/.jubit/mac-helpers.sh`：`rtx`、`rtx-wt`、`rtx-gate`
+
+重活工作树可以用 `bash vibe-mesh-setup/scripts/rtx-offload.sh` 卸到 `rtx-wsl`。默认 `--check`，加上 `--apply` 才会在机房创建。
 
 ---
 

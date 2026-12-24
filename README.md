@@ -1,23 +1,27 @@
 # JubitMind — Subscription Fleet OS + Vibe Mesh Kit
 
-Run **8–16 AI coding agents** on the subscriptions you already pay for — Claude Code, Codex CLI, Grok Build, Cursor (`agent`), Antigravity (`agy`), OpenCode, plus Copilot / DeepSeek / Hermes / Cline / Kimi / Qwen when those CLIs are on `PATH` — from a Windows GPU box, a MacBook, an iPad, and two phones.
+Run **8–16 AI coding agents** on the subscriptions you already pay for — Claude Code, Codex CLI, Grok Build, Cursor (`agent`), Antigravity (`agy`), OpenCode, plus Copilot / DeepSeek / Hermes / Cline / Kimi / Qwen when those CLIs are on `PATH`.
+
+JubitMind is the integration tool. Your vendor logins stay on **your** Mac, **your** RTX Ubuntu, or **your** phone. Nothing in this repo stores those sessions.
 
 Simple is beauty: one Rust binary, a quiet phone cockpit, and a 25-minute setup.
 
 [中文说明](README.zh-CN.md)
 
-## The office (hub and spoke)
+## The office (MacBook-first hub and spoke)
 
 | Device | Role |
 | --- | --- |
-| **Windows RTX PC** | Engine room. WSL2 + Ubuntu 24.04 runs the agents. |
-| **MacBook** | Executive desk. SSH in, review, steer. |
+| **MacBook** | Only daily cockpit. Coding UI, diffs, taste checks, agent steering. |
+| **Windows RTX PC** | Headless GPU + big-storage vault. WSL2 runs the heavy agents. |
 | **iPad mini** | Radar. Keep the cockpit open. |
 | **iPhone A** | Voice commander. Dictate a reply when an agent is blocked. |
 | **iPhone B** | Live QA. Open preview links. |
 | **GL.iNet Comet IP-KVM** | Optional recovery hatch if the PC screen is gone. |
 
 Tailscale is the private hallway between these devices. You do not open ports on your router.
+
+MacBook-first runbook: [`docs/MACBOOK-FIRST-HUB.md`](docs/MACBOOK-FIRST-HUB.md) · [中文](docs/MACBOOK-FIRST-HUB.zh-CN.md)
 
 ## 25-minute setup
 
@@ -103,6 +107,8 @@ Hook copy-paste configs: [`docs/HOOKS.md`](docs/HOOKS.md).
 | --- | --- |
 | [`docs/START-HERE.md`](docs/START-HERE.md) | 25-minute zero-to-fleet manual |
 | [`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) | Same manual in Simplified Chinese |
+| [`docs/MACBOOK-FIRST-HUB.md`](docs/MACBOOK-FIRST-HUB.md) | MacBook daily cockpit, three RTX bridges, local-only subscriptions |
+| [`docs/MACBOOK-FIRST-HUB.zh-CN.md`](docs/MACBOOK-FIRST-HUB.zh-CN.md) | Same hub runbook in Simplified Chinese |
 | [`docs/SUBSCRIPTIONS.md`](docs/SUBSCRIPTIONS.md) | Claude / Codex / Grok / Antigravity / OpenCode billing and slot matrix |
 | [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`, two iPhones, iPad, cloud VMs, Herdr |
 | [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | Office-manager loop and 20-second prompts |

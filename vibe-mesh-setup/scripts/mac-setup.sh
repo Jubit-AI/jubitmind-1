@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Idempotent MacBook setup for the JubitMind executive desk.
+# Idempotent MacBook setup for the JubitMind daily cockpit.
 # Default is --check (read-only). Pass --apply to install packages or write files.
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATE_DIR="$(cd "${SCRIPT_DIR}/../templates" && pwd)"
 
 MODE="check"
 for arg in "$@"; do
@@ -11,7 +14,7 @@ for arg in "$@"; do
     -h|--help)
       echo "Usage: bash mac-setup.sh [--check|--apply]"
       echo "  --check  read-only dry run (default)"
-      echo "  --apply  install Tailscale/Herdr and write SSH + tmux snippets"
+      echo "  --apply  install Tailscale/Herdr and write SSH, tmux, and Mac helpers"
       exit 0
       ;;
     *)
@@ -66,6 +69,20 @@ INCLUDE_LINE='Include config.d/*'
 
 TMUX_CONF="${HOME}/.tmux.conf"
 TMUX_LINE='set -g allow-passthrough on'
+HELPERS_SRC="${TEMPLATE_DIR}/mac-helpers.sh"
+HELPERS_DST="${HOME}/.jubit/mac-helpers.sh"
+SSH_SRC="${TEMPLATE_DIR}/ssh-jubit-fleet.conf"
+SOURCE_LINE='[ -f "$HOME/.jubit/mac-helpers.sh" ] && . "$HOME/.jubit/mac-helpers.sh"'
+
+shell_rc() {
+  if [[ -n "${ZSH_VERSION:-}" ]] || [[ "${SHELL:-}" == *zsh ]]; then
+    echo "${HOME}/.zshrc"
+  else
+    echo "${HOME}/.bashrc"
+  fi
+}
+
+RC_FILE="$(shell_rc)"
 
 if [[ "$MODE" == "check" ]]; then
   would "ensure ~/.ssh exists with mode 700"
@@ -84,8 +101,19 @@ if [[ "$MODE" == "check" ]]; then
   else
     would "append '$TMUX_LINE' to ~/.tmux.conf (Herdr OSC 7501)"
   fi
+  if [[ -f "$HELPERS_DST" ]]; then
+    echo "ok   ~/.jubit/mac-helpers.sh"
+  else
+    would "install ~/.jubit/mac-helpers.sh (rtx / rtx-wt / rtx-gate)"
+  fi
+  if [[ -f "$RC_FILE" ]] && grep -qF 'mac-helpers.sh' "$RC_FILE"; then
+    echo "ok   ${RC_FILE} sources mac-helpers"
+  else
+    would "source ~/.jubit/mac-helpers.sh from ${RC_FILE}"
+  fi
   echo
   echo "Mac check finished. Re-run with --apply to make changes."
+  echo "Daily cockpit stays on this Mac. Heavy worktrees offload with: rtx-wt --apply <repo> <task>"
   exit 0
 fi
 
@@ -106,19 +134,27 @@ if ! grep -qE '^Include[[:space:]]+config\.d/\*' "$CONFIG"; then
   did "added Include config.d/* to ~/.ssh/config"
 fi
 
-cat > "$FLEET_CONF" <<'EOF'
+if [[ -f "$SSH_SRC" ]]; then
+  cp "$SSH_SRC" "$FLEET_CONF"
+else
+  cat > "$FLEET_CONF" <<'EOF'
 # JubitMind fleet SSH. Safe to re-apply.
 Host rtx-wsl
   HostName rtx-wsl
   User ubuntu
   ForwardAgent yes
+  ServerAliveInterval 30
+  ServerAliveCountMax 4
   LocalForward 8082 localhost:8082
 
 Host rtx-pc
   HostName rtx-pc
   User ubuntu
+  ServerAliveInterval 30
+  ServerAliveCountMax 4
   LocalForward 8082 localhost:8082
 EOF
+fi
 chmod 600 "$FLEET_CONF"
 did "wrote ~/.ssh/config.d/jubit-fleet.conf"
 echo "Edit User / HostName if your Tailscale machine name or Ubuntu user is different."
@@ -134,5 +170,24 @@ else
   did "updated ~/.tmux.conf"
 fi
 
+mkdir -p "${HOME}/.jubit"
+if [[ -f "$HELPERS_SRC" ]]; then
+  cp "$HELPERS_SRC" "$HELPERS_DST"
+  chmod 644 "$HELPERS_DST"
+  did "installed ~/.jubit/mac-helpers.sh"
+else
+  echo "WARNING: missing ${HELPERS_SRC}; skipped Mac helpers." >&2
+fi
+
+touch "$RC_FILE"
+if grep -qF 'mac-helpers.sh' "$RC_FILE"; then
+  echo "${RC_FILE} already sources mac-helpers"
+else
+  printf '\n# JubitMind MacBook cockpit helpers\n%s\n' "$SOURCE_LINE" >> "$RC_FILE"
+  did "sourced mac-helpers from ${RC_FILE}"
+fi
+
 echo
 echo "Mac setup finished. Next: tailscale up, then ssh rtx-wsl"
+echo "Sign in to Grok Build / Codex / Antigravity on this Mac. Tokens stay in your local app data."
+echo "Offload a heavy worktree: rtx-wt --apply ~/apps/my-app hud --lane ui -a grok"

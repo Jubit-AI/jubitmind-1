@@ -2,7 +2,7 @@
 
 You are not the typist. You are the office manager. The agents type. You decide, unblock, and accept work.
 
-This page is the daily operating system. Setup lives in [`START-HERE.md`](START-HERE.md). Billing lives in [`SUBSCRIPTIONS.md`](SUBSCRIPTIONS.md).
+This page is the daily operating system. Setup lives in [`START-HERE.md`](START-HERE.md). The MacBook-first hub lives in [`MACBOOK-FIRST-HUB.md`](MACBOOK-FIRST-HUB.md). Billing lives in [`SUBSCRIPTIONS.md`](SUBSCRIPTIONS.md).
 
 ---
 
@@ -12,8 +12,8 @@ Walk through the office in your head:
 
 | Desk | Device | Job |
 | --- | --- | --- |
-| Engine room | Windows RTX PC + Ubuntu | Agents run in tmux. They survive sleep and SSH drops. |
-| Executive desk | MacBook | SSH, review diffs, merge. |
+| Daily cockpit | MacBook | 100% of coding UI, diffs, taste checks, agent steering. |
+| Engine room + vault | Windows RTX PC + Ubuntu | Headless. Heavy worktrees, CUDA, Blender, Playwright, big files. |
 | Radar | iPad mini | Cockpit stays open. Glance, do not hover. |
 | Voice commander | iPhone A | ntfy → Peek Logs → dictate → Send. |
 | Live QA | iPhone B | Safari previews only. |
