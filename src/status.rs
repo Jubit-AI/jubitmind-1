@@ -1,3 +1,4 @@
+use crate::collision::{detect_live, Collision};
 use crate::vibe::{parse_rfc3339, read_status, AgentState, StatusFile};
 use chrono::Utc;
 use serde::Serialize;
@@ -25,6 +26,8 @@ pub struct StatusCounts {
 pub struct StatusReport {
     pub worktrees: Vec<WorktreeView>,
     pub counts: StatusCounts,
+    #[serde(default)]
+    pub collisions: Vec<Collision>,
 }
 
 pub fn default_scan_roots(explicit: Option<&Path>) -> Vec<PathBuf> {
@@ -67,7 +70,17 @@ pub fn discover(roots: &[PathBuf]) -> StatusReport {
             AgentState::Ready => counts.ready += 1,
         }
     }
-    StatusReport { worktrees, counts }
+    let repo = roots
+        .first()
+        .cloned()
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."));
+    let collisions = detect_live(&repo, &worktrees);
+    StatusReport {
+        worktrees,
+        counts,
+        collisions,
+    }
 }
 
 fn collect_one(path: &Path, seen: &mut BTreeSet<PathBuf>, out: &mut Vec<WorktreeView>) {
@@ -166,6 +179,13 @@ pub fn render_human(report: &StatusReport) -> String {
         if !wt.status.lane.is_empty() {
             out.push_str(&format!("           lane {}\n", wt.status.lane));
         }
+    }
+    if !report.collisions.is_empty() {
+        out.push_str("\nWorktree collisions\n-------------------\n");
+        for collision in &report.collisions {
+            out.push_str(&format!("! [{}] {}\n", collision.kind, collision.detail));
+        }
+        out.push_str("Keep one agent on one worktree and one branch. See AGENTS.md.\n");
     }
     out
 }

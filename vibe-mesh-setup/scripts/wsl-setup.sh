@@ -1,21 +1,77 @@
 #!/usr/bin/env bash
 # Idempotent Ubuntu 24.04 setup for the JubitMind engine room.
+# Default is --check (read-only). Pass --apply to install packages or write files.
 set -euo pipefail
 
-echo "JubitMind WSL setup (Ubuntu 24.04)"
+MODE="check"
+for arg in "$@"; do
+  case "$arg" in
+    --check) MODE="check" ;;
+    --apply) MODE="apply" ;;
+    -h|--help)
+      echo "Usage: bash wsl-setup.sh [--check|--apply]"
+      echo "  --check  read-only dry run (default)"
+      echo "  --apply  install packages and write ~/.tmux.conf / ~/.bashrc helpers"
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $arg" >&2
+      echo "Usage: bash wsl-setup.sh [--check|--apply]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+echo "JubitMind WSL setup (Ubuntu 24.04)  mode=${MODE}"
 echo "----------------------------------"
 
 need_cmd() { command -v "$1" >/dev/null 2>&1; }
 
-sudo apt-get update -y
-sudo apt-get install -y git curl unzip tmux ca-certificates gnupg
+would() { echo "check: would $*"; }
+did() { echo "apply: $*"; }
 
-if ! need_cmd node || ! node --version | grep -q '^v22\.'; then
-  echo "Installing Node 22..."
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-  sudo apt-get install -y nodejs
+ensure_tmux_conf() {
+  local conf="${HOME}/.tmux.conf"
+  local line='set -g allow-passthrough on'
+  if [[ -f "$conf" ]] && grep -qF "$line" "$conf"; then
+    echo "~/.tmux.conf already has allow-passthrough on"
+    return
+  fi
+  if [[ "$MODE" == "check" ]]; then
+    would "append '$line' to ~/.tmux.conf (Herdr OSC 7501)"
+    return
+  fi
+  touch "$conf"
+  printf '\n# JubitMind / Herdr OSC 7501\n%s\n' "$line" >> "$conf"
+  did "updated ~/.tmux.conf"
+}
+
+if [[ "$MODE" == "check" ]]; then
+  echo "Read-only check. Re-run with --apply to install packages or write files."
+  echo
+  for bin in git curl unzip tmux; do
+    if need_cmd "$bin"; then
+      echo "ok   $bin"
+    else
+      would "apt-get install $bin"
+    fi
+  done
+  if need_cmd node && node --version | grep -q '^v22\.'; then
+    echo "ok   Node $(node --version)"
+  else
+    would "install Node 22"
+  fi
 else
-  echo "Node 22 already present: $(node --version)"
+  sudo apt-get update -y
+  sudo apt-get install -y git curl unzip tmux ca-certificates gnupg
+
+  if ! need_cmd node || ! node --version | grep -q '^v22\.'; then
+    echo "Installing Node 22..."
+    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+    sudo apt-get install -y nodejs
+  else
+    echo "Node 22 already present: $(node --version)"
+  fi
 fi
 
 windows_tailscale=0
@@ -31,16 +87,26 @@ if [[ "$windows_tailscale" -eq 1 ]]; then
   echo
 else
   if ! need_cmd tailscale; then
-    echo "Installing Tailscale inside WSL..."
-    curl -fsSL https://tailscale.com/install.sh | sh
+    if [[ "$MODE" == "check" ]]; then
+      would "install Tailscale inside WSL"
+    else
+      echo "Installing Tailscale inside WSL..."
+      curl -fsSL https://tailscale.com/install.sh | sh
+    fi
   fi
-  echo "Starting Tailscale SSH inside WSL (Windows host has no Tailscale)..."
-  sudo tailscale up --ssh
+  if [[ "$MODE" == "check" ]]; then
+    would "run: sudo tailscale up --ssh   (Windows host has no Tailscale)"
+  else
+    echo "Starting Tailscale SSH inside WSL (Windows host has no Tailscale)..."
+    sudo tailscale up --ssh
+  fi
 fi
 
 if [[ "${JUBIT_SKIP_HERDR:-}" != "1" ]]; then
   if need_cmd hc || need_cmd herdr; then
     echo "Herdr already installed."
+  elif [[ "$MODE" == "check" ]]; then
+    would "install optional Herdr Core"
   else
     echo "Installing optional Herdr Core..."
     curl -fsSL https://releases.herdr.dev/core/install.sh | sh || {
@@ -49,23 +115,33 @@ if [[ "${JUBIT_SKIP_HERDR:-}" != "1" ]]; then
   fi
 fi
 
-echo "Installing subscription CLIs..."
 if need_cmd npm; then
-  sudo npm install -g @opencode/cli @openai/codex
+  if [[ "$MODE" == "check" ]]; then
+    would "npm install -g @opencode/cli @openai/codex"
+  else
+    echo "Installing subscription CLIs..."
+    sudo npm install -g @opencode/cli @openai/codex
+  fi
 else
   echo "npm not found; install Node 22 first."
 fi
 
 if ! grep -q 'jubit wt' "${HOME}/.bashrc" 2>/dev/null; then
-  cat >> "${HOME}/.bashrc" <<'EOF'
+  if [[ "$MODE" == "check" ]]; then
+    would "append wt() helper to ~/.bashrc"
+  else
+    cat >> "${HOME}/.bashrc" <<'EOF'
 
 # JubitMind: start a sibling worktree + agent
 wt() { jubit wt "$@"; }
 EOF
-  echo "Added wt() helper to ~/.bashrc"
+    did "added wt() helper to ~/.bashrc"
+  fi
 else
   echo "wt() helper already in ~/.bashrc"
 fi
+
+ensure_tmux_conf
 
 if need_cmd jubit; then
   echo
@@ -80,4 +156,8 @@ else
 fi
 
 echo
-echo "WSL setup finished. Sign in to your agents next (see README)."
+if [[ "$MODE" == "check" ]]; then
+  echo "WSL check finished. Re-run with --apply to make changes."
+else
+  echo "WSL setup finished. Sign in to your agents next (see README)."
+fi

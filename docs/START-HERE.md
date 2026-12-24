@@ -17,6 +17,7 @@ Related deep dives:
 - Phones, Tailscale HTTPS, remote runtimes: [`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md)
 - Daily office-manager routine: [`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md)
 - Hook copy-paste: [`HOOKS.md`](HOOKS.md)
+- VPN / proxy coexistence (Clash, WARP, corporate VPN, phone single-VPN): [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
 
 ---
 
@@ -52,17 +53,20 @@ You should see the RTX card name, driver version, and memory. If this fails, upd
 ### 1.2 Run the 1-click installer
 
 1. Clone or download this repo onto the Windows PC.
-2. Right-click `vibe-mesh-setup/1-Click-Install-Windows.bat` and choose **Run as administrator**.
-3. Approve the UAC prompt.
+2. Right-click `vibe-mesh-setup/1-Click-Install-Windows.bat` and choose **Run as administrator**. The default is a read-only `--check`.
+3. After you read the report, run `1-Click-Install-Windows.bat --apply` as administrator.
+4. Approve the UAC prompt.
 
 The script does four things:
 
 - Keeps the PC awake on AC power (`standby` and `hibernate` timeouts set to 0, hibernate off).
-- Writes `%USERPROFILE%\.wslconfig` with a WSL memory cap sized from physical RAM:
+- Writes `%USERPROFILE%\.wslconfig` with a WSL memory cap sized from physical RAM. `autoMemoryReclaim=gradual` belongs under `[experimental]`, not `[wsl2]`:
   - 60 GB+ RAM → 48 GB for WSL
   - 30 GB+ RAM → 24 GB
   - 15 GB+ RAM → 10 GB
   - otherwise → 6 GB
+  - also sets `networkingMode=mirrored` and `swapFile=D:\\WSL\\swap.vhdx`
+  - offload bulky caches to `D:\JubuddyAssetFactory\cache\*`
 - Installs Ubuntu 24.04 with `wsl --install -d Ubuntu-24.04`.
 - Warns you if Windows Tailscale is already installed.
 
@@ -75,9 +79,10 @@ Inside Ubuntu 24.04:
 ```bash
 cd /mnt/c/Users/alex/jubitmind
 bash vibe-mesh-setup/scripts/wsl-setup.sh
+bash vibe-mesh-setup/scripts/wsl-setup.sh --apply
 ```
 
-If your Windows username is not `alex`, change that folder name. If you cloned somewhere else, `cd` to that clone. The script installs `git`, `tmux`, Node 22, Tailscale (only if Windows is not already running it), optional Herdr, and the Codex / OpenCode CLIs.
+If your Windows username is not `alex`, change that folder name. If you cloned somewhere else, `cd` to that clone. The default run is `--check` (read-only). `--apply` installs `git`, `tmux`, Node 22, Tailscale (only if Windows is not already running it), optional Herdr, the Codex / OpenCode CLIs, and `~/.tmux.conf` with `set -g allow-passthrough on`.
 
 Check the GPU from Ubuntu too:
 
@@ -153,6 +158,7 @@ On the Mac:
 
 ```bash
 bash vibe-mesh-setup/scripts/mac-setup.sh
+bash vibe-mesh-setup/scripts/mac-setup.sh --apply
 ```
 
 Then sign in to Tailscale on the Mac, and:
@@ -179,6 +185,10 @@ Host rtx-wsl
 Change `User` if your Ubuntu username is not `ubuntu`.
 
 Phones and the iPad: install Tailscale from the App Store, sign in to the **same** account, and leave it connected.
+
+`--apply` on the Mac also writes `~/.tmux.conf` (`set -g allow-passthrough on`) and `~/.ssh/config.d/jubit-fleet.conf` with `LocalForward 8082 localhost:8082`.
+
+If Clash, WARP, Screen Time, or a corporate VPN is running, follow [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) before you debug SSH.
 
 ---
 
@@ -375,7 +385,9 @@ The Comet does not replace Tailscale. It is the spare key under the mat.
 | `nvidia-smi` fails on Windows | Update the Windows NVIDIA driver. Reboot. |
 | `nvidia-smi` works on Windows, fails in Ubuntu | Reboot Windows once. Do not install a Linux NVIDIA driver in WSL. |
 | WSL says virtualization is off | Reboot → BIOS/UEFI → enable VT-x (Intel) or SVM (AMD) → save. |
-| `ssh rtx-wsl` fails | `tailscale status` on both machines. Confirm one Tailscale on the RTX box. Check `~/.ssh/config` User. |
+| `ssh rtx-wsl` fails | `tailscale status` on both machines. Confirm one Tailscale on the RTX box. Check `~/.ssh/config` User. If Clash / WARP / a corporate VPN is on, see [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md). |
+| `jubit doctor` prints a proxy or DERP hint | Bypass `100.64.0.0/10` and `*.ts.net`. In userspace mode use `tailscale ping`. See [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md). |
+| `jubit status` reports a worktree collision | Two active sessions share a path or branch. Stop the extra tmux session. One agent, one worktree. |
 | Two Tailscale IPs for one PC | Stop Tailscale on either Windows **or** WSL. Keep one. |
 | Phone cannot open `http://100.x:7878` | `jubit up --bind 0.0.0.0:7878`, or use `tailscale serve --bg 7878` and the HTTPS URL. |
 | Cockpit loads but stays empty | Worktrees need `.vibe/status.json`. Start with `jubit wt …`. Pass `--root` to the parent folder of `wt-*` dirs. |

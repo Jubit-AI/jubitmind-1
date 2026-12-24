@@ -409,6 +409,57 @@ fn discover_helper_sees_siblings() {
     assert_eq!(report.worktrees.len(), 1);
 }
 
+#[test]
+fn doctor_cli_reports_roster_and_proxy_hints() {
+    let output = Command::new(bin())
+        .env("HTTP_PROXY", "http://127.0.0.1:7890")
+        .env("HTTPS_PROXY", "http://127.0.0.1:7890")
+        .args(["doctor"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for bin_name in ["claude", "cursor", "agent", "copilot", "kimi", "qwen"] {
+        assert!(stdout.contains(bin_name), "missing {bin_name} in {stdout}");
+    }
+    assert!(
+        stdout.contains("docs/VPN-AND-NETWORKING.md"),
+        "doctor should point at the VPN guide: {stdout}"
+    );
+}
+
+#[test]
+fn status_cli_flags_duplicate_fleet_sessions() {
+    let root = tempfile::tempdir().unwrap();
+    write_wt(root.path(), "hud", AgentState::Working, "claude", "one", "");
+    write_wt(root.path(), "hud2", AgentState::Blocked, "grok", "two", "");
+    // Force both status files onto the same tmux session name.
+    for name in ["hud", "hud2"] {
+        let dir = root.path().join(format!("wt-{name}"));
+        let mut status = read_status(&dir).unwrap();
+        status.tmux_session = "jubit-shared".into();
+        write_status(&dir, &status).unwrap();
+    }
+    let output = Command::new(bin())
+        .args(["status", "--root", root.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("Worktree collisions") || stdout.contains("jubit-shared"),
+        "{stdout}"
+    );
+}
+
 fn git(dir: &Path, args: &[&str]) {
     let status = Command::new("git")
         .args(args)

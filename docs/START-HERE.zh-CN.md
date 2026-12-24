@@ -1,6 +1,8 @@
-# 从这里开始 — 25 分钟从冷启动到手机舰队
+# 从这里开始 — 五台设备的 Vibe Coder 指挥部
 
 这是完整的第一次安装手册。请按顺序做。你不需要成为网络专家。下面的命令都可以直接复制。
+
+人类同时盯住的上限大约是 12 到 16 个智能体。瓶颈是注意力，不是再买一台更烫的笔记本。把五台设备收成一座星型指挥部：MacBook 当执行官办公桌，RTX 3080 当引擎室，移动端只负责雷达、语音审批和真机验收。
 
 做完后你会得到：
 
@@ -15,21 +17,39 @@
 
 - 订阅和名额预算：[`SUBSCRIPTIONS.md`](SUBSCRIPTIONS.md)
 - 手机、Tailscale HTTPS、远程运行环境：[`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md)
+- VPN / 代理共存（Clash、WARP、公司 VPN、手机单 VPN）：[`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)
 - 每天的办公室经理流程：[`VIBE-CODER-PLAYBOOK.md`](VIBE-CODER-PLAYBOOK.md)
 - Hook 配置：[`HOOKS.md`](HOOKS.md)
 
 ---
 
-## 桌上需要这些设备
+## 五台设备：中心辐射分工
 
-| 设备 | 角色 |
-| --- | --- |
-| 带 NVIDIA RTX 显卡的 Windows 主机 | 机房。助手在这里跑。 |
-| MacBook | 办公桌。SSH 进去查看、指挥。 |
-| iPad mini | 雷达。一直开着驾驶舱。 |
-| iPhone A | 语音指挥。口述回复。 |
-| iPhone B | 真机验收。打开预览链接。 |
-| GL.iNet Comet IP-KVM（可选） | 主机没画面时的急救通道。 |
+| 设备 | 角色 | 你在上面做什么 |
+| --- | --- | --- |
+| **MacBook** | 执行官办公桌（Executive Desk） | 审阅 Diff、SSH、调度智能体。保持轻、静、凉。 |
+| **Windows RTX 3080** | 后勤引擎室（Engine Room） | 插电常开。WSL2 跑助手、构建、测试、CUDA。 |
+| **iPad mini** | 空中交通管制雷达 | 桌上当第二屏；离开桌子时盯驾驶舱。 |
+| **iPhone A** | 语音指挥官 | 只处理 Blocked / PR Ready。10 秒口述 A/B 决定。 |
+| **iPhone B** | 真机验收玻璃屏 | 常亮预览，例如 `http://rtx-wsl:8082`。 |
+| GL.iNet Comet IP-KVM（可选） | 主机没画面时的急救通道 | 带外看真实屏幕。 |
+
+```mermaid
+flowchart TB
+  Mac["MacBook<br/>执行官办公桌"]
+  RTX["RTX 3080 + WSL2<br/>后勤引擎室"]
+  iPad["iPad mini<br/>雷达"]
+  PhoneA["iPhone A<br/>语音指挥官"]
+  PhoneB["iPhone B<br/>真机验收玻璃屏"]
+
+  Mac -->|"SSH / 审阅 / 调度"| RTX
+  iPad -->|"驾驶舱雷达"| RTX
+  PhoneA -->|"仅 Blocked / PR Ready"| RTX
+  PhoneB -->|"预览 :8082"| RTX
+  RTX -->|"tmux 工作树"| Mac
+```
+
+基建只做三步：**WSL2 → Tailscale → Herdr / `jubit`**。后面的章节按这个顺序展开。
 
 用你已经在付的订阅即可（有哪几个用哪几个）：Claude Pro/Max/Ultra、ChatGPT Plus/Pro、Grok、Google Antigravity、通过 ChatGPT 或本机 Claude 登录的 OpenCode。
 
@@ -52,17 +72,20 @@ nvidia-smi
 ### 1.2 运行一键安装
 
 1. 把本仓库克隆或下载到 Windows 主机。
-2. 右键 `vibe-mesh-setup/1-Click-Install-Windows.bat`，选择 **以管理员身份运行**。
-3. 同意 UAC 提示。
+2. 右键 `vibe-mesh-setup/1-Click-Install-Windows.bat`，选择 **以管理员身份运行**。默认只做 `--check`。
+3. 确认报告后，再以管理员运行：`1-Click-Install-Windows.bat --apply`。
+4. 同意 UAC 提示。
 
 脚本会做四件事：
 
 - 插电时保持清醒（睡眠和休眠超时设为 0，并关闭休眠）。
-- 按物理内存写入 `%USERPROFILE%\.wslconfig`：
+- 按物理内存写入 `%USERPROFILE%\.wslconfig`（`autoMemoryReclaim=gradual` 必须放在 `[experimental]`，不能放在 `[wsl2]`）：
   - 内存 ≥ 60 GB → WSL 上限 48 GB
   - ≥ 30 GB → 24 GB
   - ≥ 15 GB → 10 GB
   - 否则 → 6 GB
+  - 同时写入 `networkingMode=mirrored`、`swapFile=D:\\WSL\\swap.vhdx`
+  - 大缓存放到 `D:\JubuddyAssetFactory\cache\*`
 - 用 `wsl --install -d Ubuntu-24.04` 安装 Ubuntu 24.04。
 - 如果 Windows 已经装了 Tailscale，会提醒你。
 
@@ -75,9 +98,10 @@ nvidia-smi
 ```bash
 cd /mnt/c/Users/alex/jubitmind
 bash vibe-mesh-setup/scripts/wsl-setup.sh
+bash vibe-mesh-setup/scripts/wsl-setup.sh --apply
 ```
 
-如果你的 Windows 用户名不是 `alex`，改成你的用户名。如果克隆在别处，就 `cd` 到那个目录。脚本会安装 `git`、`tmux`、Node 22、Tailscale（仅当 Windows 没有在跑时）、可选的 Herdr，以及 Codex / OpenCode 命令行。
+如果你的 Windows 用户名不是 `alex`，改成你的用户名。如果克隆在别处，就 `cd` 到那个目录。脚本默认是只读的 `--check`。确认清单无误后，再加 `--apply` 才会安装软件、写 `~/.tmux.conf`（`set -g allow-passthrough on`，给 Herdr OSC 7501 用）。`--apply` 会安装 `git`、`tmux`、Node 22、Tailscale（仅当 Windows 没有在跑时）、可选的 Herdr，以及 Codex / OpenCode 命令行。
 
 再到 Ubuntu 里检查显卡：
 
@@ -153,6 +177,7 @@ sudo tailscale set --hostname=rtx-wsl
 
 ```bash
 bash vibe-mesh-setup/scripts/mac-setup.sh
+bash vibe-mesh-setup/scripts/mac-setup.sh --apply
 ```
 
 然后在 Mac 上登录 Tailscale，再执行：
@@ -179,6 +204,13 @@ Host rtx-wsl
 如果你的 Ubuntu 用户名不是 `ubuntu`，请改 `User`。
 
 手机和 iPad：从 App Store 安装 Tailscale，登录**同一个**账号，并保持连接。
+
+如果 Mac 上同时开着 ClashX / Clash Verge、Cloudflare WARP 或公司 VPN，先按 [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) 把 `100.64.0.0/10` 和 `*.ts.net` 排除出去。iPhone / iPad 同一时间只能开一个 VPN。
+
+Mac 安装脚本在 `--apply` 时还会写入：
+
+- `~/.tmux.conf`：`set -g allow-passthrough on`
+- `~/.ssh/config.d/jubit-fleet.conf`：`LocalForward 8082 localhost:8082`
 
 ---
 
@@ -307,6 +339,40 @@ tailscale serve --bg --https=8443 8082
 
 ---
 
+## Git Worktree 隔离
+
+一个助手 = 一棵工作树 = 一条分区。不要让两个助手改同一个目录，也不要让一棵工作树同时服务两个 tmux 会话。
+
+```bash
+jubit wt ui -a grok --lane ui
+jubit status
+jubit doctor
+```
+
+`jubit status` 和 `jubit doctor` 会读取 `git worktree list --porcelain`。如果路径互相包含、同一分支被检出两次，或两个舰队会话盯上同一工作树 / 分支，报告里会出现 collision。先拆开，再继续派活。
+
+## 通知纪律：只响应 Blocked / PR Ready
+
+- **Blocked**：立刻处理。
+- **Ready / PR Ready**：打开预览，验收或打回。
+- **Working**：忽略。盯着 Working 卡片不会让它更快完成。
+
+iPhone A 只接收这两类通知。Working 过程不要推送到语音指挥官。
+
+## 20 秒语音提示词 / 经理三段式
+
+每条口述或粘贴的任务，尽量 20 秒说完，并且只有三段：
+
+1. **目标 + 截图（Goal + Screenshot）** — 要改什么，并附上现在的画面。
+2. **目录边界（Directory Boundary）** — 只许改哪些分区目录。
+3. **验收标准（Acceptance Criteria）** — 怎样才算可以预览。
+
+```
+把主按钮改成和附图一致。
+目录边界：只许改 src/ui 和 app。
+验收标准：按钮是蓝色、高度 44px，并执行 jubit set ready -m "UI 按钮已对齐截图" --preview http://127.0.0.1:3000
+```
+
 ## 第 4 步 — 第一次开 3 个并行工作树，再从 iPhone 回复卡住的助手（5 分钟）
 
 在机房的应用仓库里：
@@ -375,7 +441,9 @@ Comet 不能替代 Tailscale。它是门垫下的备用钥匙。
 | Windows 上 `nvidia-smi` 失败 | 更新 Windows NVIDIA 驱动并重启。 |
 | Windows 正常、Ubuntu 失败 | 重启一次 Windows。不要在 WSL 里装 Linux 显卡驱动。 |
 | WSL 提示虚拟化关闭 | 重启 → BIOS/UEFI → 打开 VT-x（Intel）或 SVM（AMD）→ 保存。 |
-| `ssh rtx-wsl` 失败 | 两边运行 `tailscale status`。确认 RTX 上只有一个 Tailscale。检查 `~/.ssh/config` 的 User。 |
+| `ssh rtx-wsl` 失败 | 两边运行 `tailscale status`。确认 RTX 上只有一个 Tailscale。检查 `~/.ssh/config` 的 User。若开着 Clash / WARP / 公司 VPN，见 [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md)。 |
+| `jubit doctor` 提示 proxy / DERP | 按 [`VPN-AND-NETWORKING.md`](VPN-AND-NETWORKING.md) 放行 `100.64.0.0/10` 与 `*.ts.net`。userspace 模式请用 `tailscale ping`。 |
+| `jubit status` 报 worktree collision | 同一分支或同一目录上有两个活跃会话。停掉多余的 tmux，保证一助手一工作树。 |
 | 一台主机出现两个 Tailscale IP | 关掉 Windows **或** WSL 其中一边。只留一个。 |
 | 手机打不开 `http://100.x:7878` | 改用 `jubit up --bind 0.0.0.0:7878`，或运行 `tailscale serve --bg 7878` 后打开 HTTPS 地址。 |
 | 驾驶舱打开但是空的 | 工作树需要 `.vibe/status.json`。用 `jubit wt …` 启动。必要时把 `--root` 指到 `wt-*` 的父目录。 |

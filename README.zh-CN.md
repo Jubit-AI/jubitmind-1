@@ -21,9 +21,9 @@ Tailscale 是这些设备之间的私人走廊。不用在路由器上开端口�
 
 ## 25 分钟安装
 
-1. **Windows（10 分钟）。** 双击 `vibe-mesh-setup/1-Click-Install-Windows.bat`。它会让电脑保持清醒、按内存设置 WSL、安装 Ubuntu 24.04。
-2. **Ubuntu（10 分钟）。** 打开 Ubuntu 24.04，运行 `bash vibe-mesh-setup/scripts/wsl-setup.sh`。
-3. **Mac（3 分钟）。** 运行 `bash vibe-mesh-setup/scripts/mac-setup.sh`，然后 `ssh rtx-wsl`。
+1. **Windows（10 分钟）。** 先运行 `vibe-mesh-setup/1-Click-Install-Windows.bat`（默认只读 `--check`），再用管理员执行 `--apply`。
+2. **Ubuntu（10 分钟）。** 打开 Ubuntu 24.04，先 `--check` 再运行 `bash vibe-mesh-setup/scripts/wsl-setup.sh --apply`。
+3. **Mac（3 分钟）。** 先 `--check` 再运行 `bash vibe-mesh-setup/scripts/mac-setup.sh --apply`，然后 `ssh rtx-wsl`。
 4. **手机（2 分钟）。** 安装 Tailscale，打开 `tailscale serve` 给出的驾驶舱地址。
 
 完整 25 分钟手册：[`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) · [English](docs/START-HERE.md)
@@ -105,6 +105,7 @@ Claude 注意：
 | [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`、两部手机、iPad、云主机、Herdr |
 | [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | 办公室经理流程和 20 秒提示词 |
 | [`docs/HOOKS.md`](docs/HOOKS.md) | Hook 复制粘贴配置 |
+| [`docs/VPN-AND-NETWORKING.md`](docs/VPN-AND-NETWORKING.md) | Tailscale 与 Clash、WARP、公司 VPN、手机单 VPN 共存 |
 
 ## 分区和 20 秒提示词
 

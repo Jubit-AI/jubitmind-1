@@ -1,4 +1,5 @@
 # Copy to vibe.toml in the repo root. jubit reads this when present.
+# Tool names only. Never put API keys, tokens, or passwords in this file.
 
 [project]
 name = "my-app"
@@ -8,6 +9,12 @@ preview_url = "http://127.0.0.1:3000"
 provider = "ntfy"          # "ntfy" | "none"
 topic_env = "JUBIT_NTFY_TOPIC"
 server = "https://ntfy.sh"
+
+# Detected by `jubit doctor` / `jubit init`. Sign in with each vendor's login,
+# not with exported provider API keys, when a subscription plan exists.
+[tools]
+core = ["claude", "codex", "grok", "cursor", "agent", "agy", "opencode"]
+extra = ["copilot", "deepseek", "hermes", "cline", "kimi", "qwen"]
 
 [[lanes]]
 name = "backend"

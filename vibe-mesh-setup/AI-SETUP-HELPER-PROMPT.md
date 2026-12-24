@@ -36,10 +36,12 @@ Windows + NVIDIA 显卡是机房。WSL2 里跑 Ubuntu 24.04。MacBook、iPad、�
    - Windows 已装 Tailscale，就不要在 Ubuntu 里再 `tailscale up`。一台机器只留一个 Tailscale。
 
 4. **SSH from the Mac / Mac 能否连上**
+   - Setup scripts default to `--check`. Only `--apply` writes files.
    - On the Mac: `ssh rtx-wsl`
    - If the name fails, run `tailscale status` on both machines and use the Ubuntu/Windows Tailscale name.
+   - If Clash, WARP, or a corporate VPN is running, read `docs/VPN-AND-NETWORKING.md` and bypass `100.64.0.0/10` plus `*.ts.net`.
    - Then `jubit doctor` inside Ubuntu.
-   - Mac 上执行 `ssh rtx-wsl`。失败就两边看 `tailscale status`。进 Ubuntu 后运行 `jubit doctor`。
+   - 安装脚本默认 `--check`，只有 `--apply` 才会改系统。Mac 上执行 `ssh rtx-wsl`。失败就两边看 `tailscale status`。若开着代理或公司 VPN，先看 `docs/VPN-AND-NETWORKING.md`。进 Ubuntu 后运行 `jubit doctor`。
 
 5. **Sleep / 睡眠**
    - The Windows PC must stay awake on AC power. The 1-click script already sets this.
