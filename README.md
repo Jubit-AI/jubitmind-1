@@ -28,11 +28,21 @@ Tailscale is the private hallway between these devices. You do not open ports on
 3. **Mac (3 min).** Run `bash vibe-mesh-setup/scripts/mac-setup.sh`, then `ssh rtx-wsl`.
 4. **Phones (2 min).** Install Tailscale, open the cockpit URL from `tailscale serve`.
 
+Full 25-minute manual: [`docs/START-HERE.md`](docs/START-HERE.md) · [中文](docs/START-HERE.zh-CN.md)
+
 Stuck? Paste [`vibe-mesh-setup/AI-SETUP-HELPER-PROMPT.md`](vibe-mesh-setup/AI-SETUP-HELPER-PROMPT.md) into any AI helper.
 
 **Tailscale rule:** one machine, one Tailscale. If Windows already has Tailscale, do not start a second copy inside WSL.
 
 ## Install `jubit`
+
+No Rust required:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh
+```
+
+Or build from source:
 
 ```bash
 cargo build --release
@@ -40,14 +50,23 @@ sudo install -m 755 target/release/jubit /usr/local/bin/jubit
 jubit doctor
 ```
 
-Copy `vibe.toml.example` to `vibe.toml` and edit lane folders.
+Then, in your app repo:
+
+```bash
+jubit init                 # vibe.toml, .vibe/, AGENTS.md
+jubit init --install-hooks # merge agent hooks without deleting your keys
+jubit up                   # preflight, phone URLs, ASCII QR, cockpit
+```
 
 ## Daily commands
 
 ```bash
 jubit doctor                 # health report you can paste to a helper
+jubit init                   # scaffold this repo
+jubit up                     # start the cockpit and print a phone QR
 jubit wt hud --lane ui       # new worktree + tmux agent (survives Mac sleep)
 jubit status                 # ⚙️ working  🟡 blocked  🟢 ready
+jubit logs hud               # last tmux lines — why is it blocked?
 jubit reply hud "use the blue button"
 jubit set ready -m "HUD matches the screenshot" --preview http://127.0.0.1:3000
 jubit serve                  # cockpit on http://127.0.0.1:7878
@@ -59,7 +78,7 @@ Put the cockpit on your Tailscale network:
 tailscale serve --bg 7878
 ```
 
-Then open the `https://<machine>.<tailnet>.ts.net` link on iPhone or iPad.
+Then open the `https://rtx-wsl.tailnet-name.ts.net` link on iPhone or iPad.
 
 ## Sign in with subscriptions (not API keys)
 
@@ -77,6 +96,17 @@ Claude warnings:
 - Avoid `claude --bare` for subscription work. Bare mode ignores the setup-token login.
 
 Hook copy-paste configs: [`docs/HOOKS.md`](docs/HOOKS.md).
+
+## Guides
+
+| Guide | What it covers |
+| --- | --- |
+| [`docs/START-HERE.md`](docs/START-HERE.md) | 25-minute zero-to-fleet manual |
+| [`docs/START-HERE.zh-CN.md`](docs/START-HERE.zh-CN.md) | Same manual in Simplified Chinese |
+| [`docs/SUBSCRIPTIONS.md`](docs/SUBSCRIPTIONS.md) | Claude / Codex / Grok / Antigravity / OpenCode billing and slot matrix |
+| [`docs/MOBILE-AND-REMOTE.md`](docs/MOBILE-AND-REMOTE.md) | `tailscale serve`, two iPhones, iPad, cloud VMs, Herdr |
+| [`docs/VIBE-CODER-PLAYBOOK.md`](docs/VIBE-CODER-PLAYBOOK.md) | Office-manager loop and 20-second prompts |
+| [`docs/HOOKS.md`](docs/HOOKS.md) | Copy-paste hook configs |
 
 ## Lanes and the 20-second prompt
 

@@ -10,19 +10,19 @@ topic_env = "JUBIT_NTFY_TOPIC"
 server = "https://ntfy.sh"
 
 [[lanes]]
-name = "ui"
-agent = "claude"
-paths = ["src/ui", "src/app"]
-max_slots = 2
-
-[[lanes]]
-name = "api"
+name = "backend"
 agent = "codex"
-paths = ["src/api", "server"]
+paths = ["src", "server", "api"]
 max_slots = 2
 
 [[lanes]]
-name = "infra"
+name = "ui"
 agent = "grok"
-paths = ["scripts", "infra"]
+paths = ["src/ui", "app", "web"]
+max_slots = 2
+
+[[lanes]]
+name = "ops"
+agent = "claude"
+paths = ["scripts", "infra", ".github"]
 max_slots = 1

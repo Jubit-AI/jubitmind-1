@@ -1,9 +1,12 @@
 use crate::doctor::{render_human as render_doctor, run_doctor};
 use crate::hook::{apply_hook, parse_payload, HookAgent};
+use crate::init::{default_home, render_human as render_init, run_init, InitRequest};
+use crate::logs::{peek_logs_default, render_human as render_logs};
 use crate::notify::maybe_notify;
 use crate::osc::emit_osc7501;
 use crate::serve::{apply_reply, run_server};
 use crate::status::{default_scan_roots, discover, render_human};
+use crate::up::{run_up, UpRequest};
 use crate::vibe::{read_status, write_status, AgentState};
 use crate::wt::{create_worktree, WtRequest};
 use clap::{Parser, Subcommand};
@@ -78,6 +81,32 @@ pub enum Commands {
     Serve {
         #[arg(long, default_value = "127.0.0.1:7878")]
         bind: String,
+        #[arg(long)]
+        root: Option<PathBuf>,
+    },
+    /// Scaffold vibe.toml, .vibe/, AGENTS.md, and optional hook configs
+    Init {
+        #[arg(long)]
+        force: bool,
+        /// Merge hook configs into the current user's agent settings
+        #[arg(long)]
+        install_hooks: bool,
+    },
+    /// Preflight, print phone URLs + QR, then start the cockpit
+    Up {
+        #[arg(long, default_value = "127.0.0.1:7878")]
+        bind: String,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// Fire a test ntfy ping when JUBIT_NTFY_TOPIC is set
+        #[arg(long)]
+        ntfy_test: bool,
+    },
+    /// Peek the last N lines of a task tmux pane
+    Logs {
+        task: String,
+        #[arg(long, default_value_t = 30)]
+        lines: usize,
         #[arg(long)]
         root: Option<PathBuf>,
     },
@@ -200,6 +229,34 @@ pub fn run(cli: Cli) -> Result<(), String> {
         Commands::Serve { bind, root } => {
             let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
             rt.block_on(run_server(&bind, root))
+        }
+        Commands::Init {
+            force,
+            install_hooks,
+        } => {
+            let repo = std::env::current_dir().map_err(|e| e.to_string())?;
+            let report = run_init(&InitRequest {
+                force,
+                install_hooks,
+                repo,
+                home: default_home(),
+            })?;
+            print!("{}", render_init(&report));
+            Ok(())
+        }
+        Commands::Up {
+            bind,
+            root,
+            ntfy_test,
+        } => run_up(UpRequest {
+            bind,
+            root,
+            ntfy_test,
+        }),
+        Commands::Logs { task, lines, root } => {
+            let peek = peek_logs_default(root.as_deref(), &task, lines)?;
+            print!("{}", render_logs(&peek));
+            Ok(())
         }
     }
 }

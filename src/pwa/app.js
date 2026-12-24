@@ -8,6 +8,9 @@ const els = {
   live: document.getElementById("live"),
 };
 
+const peekOpen = new Set();
+const peekText = new Map();
+
 function setLive(on) {
   els.live.textContent = on ? "live" : "offline";
   els.live.classList.toggle("on", on);
@@ -23,12 +26,14 @@ function cardBlocked(wt) {
     </div>
     <div class="meta">lane ${escapeHtml(wt.lane || "—")} · ${escapeHtml(wt.age || "")}</div>
     <p class="summary">${escapeHtml(wt.summary || "Needs a reply")}</p>
+    ${peekMarkup(wt.task)}
     <form class="reply">
       <input name="message" type="text" enterkeyhint="send" autocomplete="off"
         placeholder="Reply — voice dictation works" />
       <button type="submit">Send</button>
     </form>
   `;
+  bindPeek(wrap, wt.task);
   wrap.querySelector("form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const input = wrap.querySelector("input");
@@ -66,7 +71,9 @@ function cardReady(wt) {
     <div class="meta">lane ${escapeHtml(wt.lane || "—")} · ${escapeHtml(wt.age || "")}</div>
     <p class="summary">${escapeHtml(wt.summary || "Ready")}</p>
     ${preview}
+    ${peekMarkup(wt.task)}
   `;
+  bindPeek(wrap, wt.task);
   return wrap;
 }
 
@@ -79,8 +86,52 @@ function cardWorking(wt) {
       <span class="meta">${escapeHtml(wt.agent || "")} · ${escapeHtml(wt.age || "")}</span>
     </div>
     <div class="meta">${escapeHtml(wt.summary || "Working")}</div>
+    ${peekMarkup(wt.task)}
   `;
+  bindPeek(wrap, wt.task);
   return wrap;
+}
+
+function peekMarkup(task) {
+  const open = peekOpen.has(task) ? " open" : "";
+  const text = peekText.get(task) || "Open to load the last tmux lines.";
+  return `
+    <details class="peek"${open} data-task="${escapeAttr(task)}">
+      <summary>Peek Logs</summary>
+      <pre class="peek-body">${escapeHtml(text)}</pre>
+    </details>
+  `;
+}
+
+function bindPeek(wrap, task) {
+  const details = wrap.querySelector("details.peek");
+  if (!details) return;
+  details.addEventListener("toggle", () => {
+    if (details.open) {
+      peekOpen.add(task);
+      loadPeek(task, details.querySelector(".peek-body"));
+    } else {
+      peekOpen.delete(task);
+    }
+  });
+  if (details.open) {
+    loadPeek(task, details.querySelector(".peek-body"));
+  }
+}
+
+async function loadPeek(task, body) {
+  if (!body) return;
+  try {
+    const res = await fetch(`/api/logs/${encodeURIComponent(task)}?lines=30`);
+    const data = await res.json();
+    const text = (data && data.text) || "No log text yet.";
+    peekText.set(task, text);
+    body.textContent = text;
+  } catch (_) {
+    const text = "Could not load logs. Is jubit serve still running?";
+    peekText.set(task, text);
+    body.textContent = text;
+  }
 }
 
 function render(report) {

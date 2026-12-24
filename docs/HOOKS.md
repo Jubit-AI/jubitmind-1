@@ -167,15 +167,18 @@ File: `~/.config/opencode/plugins/jubit.js`
 ```js
 export const JubitStatus = async ({ $ }) => ({
   event: async ({ event }) => {
-    if (event.type === "session.idle" || event.type === "permission.asked") {
+    const ready = event.type === "session.idle" || event.type === "session.execution.succeeded";
+    const blocked = event.type === "permission.asked";
+    if (ready || blocked) {
+      const mapped = blocked ? "permission.asked" : "session.idle";
       const payload = JSON.stringify(event);
-      await $`printf '%s\n' ${payload} | jubit hook opencode ${event.type}`;
+      await $`printf '%s\n' ${payload} | jubit hook opencode ${mapped}`;
     }
   },
 });
 ```
 
-- `session.idle` → `ready`
+- `session.idle` or `session.execution.succeeded` → `ready`
 - `permission.asked` → `blocked`
 
 ---

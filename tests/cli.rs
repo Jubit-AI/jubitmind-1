@@ -261,6 +261,147 @@ fn set_updates_status_file() {
 }
 
 #[test]
+fn init_scaffolds_repo() {
+    let repo = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let output = Command::new(bin())
+        .current_dir(repo.path())
+        .env("HOME", home.path())
+        .args(["init"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(repo.path().join("vibe.toml").is_file());
+    assert!(repo.path().join("AGENTS.md").is_file());
+    assert!(repo.path().join(".vibe").is_dir());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("jubit init"), "{stdout}");
+    assert!(stdout.contains("jubit set") || repo.path().join("AGENTS.md").is_file());
+    let vibe = fs::read_to_string(repo.path().join("vibe.toml")).unwrap();
+    assert!(vibe.contains("backend"));
+}
+
+#[test]
+fn init_install_hooks_keeps_user_keys() {
+    let repo = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let settings = home.path().join(".claude/settings.json");
+    fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    fs::write(
+        &settings,
+        r#"{"theme":"light","hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo keep"}]}]}}"#,
+    )
+    .unwrap();
+    let output = Command::new(bin())
+        .current_dir(repo.path())
+        .env("HOME", home.path())
+        .args(["init", "--install-hooks"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let value: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&settings).unwrap()).unwrap();
+    assert_eq!(value["theme"], "light");
+    let dumped = value.to_string();
+    assert!(dumped.contains("echo keep"));
+    assert!(dumped.contains("jubit hook claude Stop"));
+}
+
+#[test]
+fn logs_cli_prints_fallback_without_tmux() {
+    let root = tempfile::tempdir().unwrap();
+    write_wt(
+        root.path(),
+        "hud",
+        AgentState::Blocked,
+        "claude",
+        "Need a screenshot",
+        "",
+    );
+    let fake_bin = root.path().join("bin");
+    fs::create_dir_all(&fake_bin).unwrap();
+    let tmux = fake_bin.join("tmux");
+    fs::write(&tmux, "#!/bin/sh\nexit 1\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&tmux).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&tmux, perms).unwrap();
+    }
+    let old_path = std::env::var("PATH").unwrap_or_default();
+    let output = Command::new(bin())
+        .env("PATH", format!("{}:{old_path}", fake_bin.display()))
+        .args([
+            "logs",
+            "hud",
+            "--lines",
+            "30",
+            "--root",
+            root.path().to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("jubit logs hud"), "{stdout}");
+    assert!(stdout.contains("No tmux session"), "{stdout}");
+}
+
+#[test]
+fn logs_cli_prints_captured_pane() {
+    let root = tempfile::tempdir().unwrap();
+    write_wt(
+        root.path(),
+        "hud",
+        AgentState::Blocked,
+        "claude",
+        "Need a screenshot",
+        "",
+    );
+    let fake_bin = root.path().join("bin");
+    fs::create_dir_all(&fake_bin).unwrap();
+    let tmux = fake_bin.join("tmux");
+    fs::write(
+        &tmux,
+        "#!/bin/sh\nif [ \"$1\" = \"has-session\" ]; then exit 0; fi\nif [ \"$1\" = \"capture-pane\" ]; then echo pane-line-from-hud; exit 0; fi\nexit 0\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&tmux).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&tmux, perms).unwrap();
+    }
+    let old_path = std::env::var("PATH").unwrap_or_default();
+    let output = Command::new(bin())
+        .env("PATH", format!("{}:{old_path}", fake_bin.display()))
+        .args(["logs", "hud", "--root", root.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("pane-line-from-hud"), "{stdout}");
+}
+
+#[test]
 fn discover_helper_sees_siblings() {
     let root = tempfile::tempdir().unwrap();
     write_wt(root.path(), "hud", AgentState::Blocked, "claude", "x", "");

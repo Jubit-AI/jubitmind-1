@@ -161,7 +161,7 @@ pub fn render_human(report: &DoctorReport) -> String {
     out
 }
 
-fn which(bin: &str) -> bool {
+pub fn which(bin: &str) -> bool {
     Command::new("sh")
         .args(["-c", &format!("command -v {bin} >/dev/null 2>&1")])
         .status()
@@ -169,7 +169,7 @@ fn which(bin: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn first_line_of(bin: &str, args: &[&str]) -> Option<String> {
+pub fn first_line_of(bin: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(bin).args(args).output().ok()?;
     if !output.status.success() && output.stdout.is_empty() {
         return None;
@@ -186,6 +186,33 @@ fn first_line_of(bin: &str, args: &[&str]) -> Option<String> {
         }
     } else {
         Some(line.to_string())
+    }
+}
+
+pub fn tailscale_ipv4() -> Option<String> {
+    first_line_of("tailscale", &["ip", "-4"]).filter(|ip| ip.parse::<std::net::Ipv4Addr>().is_ok())
+}
+
+pub fn tailscale_dns_name() -> Option<String> {
+    let output = Command::new("tailscale")
+        .args(["status", "--json"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;
+    let dns = value
+        .pointer("/Self/DNSName")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches('.')
+        .to_string();
+    if dns.is_empty() {
+        None
+    } else {
+        Some(dns)
     }
 }
 

@@ -1,7 +1,7 @@
 use crate::status::{default_scan_roots, discover, fingerprint, resolve_task_dir, StatusReport};
 use crate::tmux::{send_reply, session_name};
 use crate::vibe::{read_status, write_status, AgentState};
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
@@ -62,6 +62,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/events", get(api_events))
         .route("/api/reply/{task}", post(api_reply))
         .route("/api/state/{task}", post(api_state))
+        .route("/api/logs/{task}", get(api_logs))
         .with_state(Arc::new(state))
 }
 
@@ -187,6 +188,25 @@ async fn api_reply(
     Ok(Json(
         json!({ "ok": true, "task": task, "state": "working" }),
     ))
+}
+
+#[derive(Debug, Deserialize)]
+struct LogsQuery {
+    #[serde(default = "default_log_lines")]
+    lines: usize,
+}
+
+fn default_log_lines() -> usize {
+    30
+}
+
+async fn api_logs(
+    State(state): State<Arc<AppState>>,
+    Path(task): Path<String>,
+    Query(query): Query<LogsQuery>,
+) -> Result<Json<crate::logs::LogPeek>, AppError> {
+    let peek = crate::logs::peek_logs(&state.roots, &task, query.lines).map_err(AppError::bad)?;
+    Ok(Json(peek))
 }
 
 async fn api_state(

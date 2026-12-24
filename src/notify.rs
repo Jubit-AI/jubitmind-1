@@ -22,6 +22,32 @@ pub fn maybe_notify(worktree: &Path, previous: Option<AgentState>, status: &Stat
     let _ = send_ntfy(&cfg, &topic, status);
 }
 
+pub fn ping_ntfy_test() -> Result<String, String> {
+    let topic = std::env::var("JUBIT_NTFY_TOPIC").unwrap_or_default();
+    if topic.trim().is_empty() {
+        return Err("JUBIT_NTFY_TOPIC is not set; skipped ntfy test ping".into());
+    }
+    let cfg = NotifyConfig::default();
+    let url = format!(
+        "{}/{}",
+        cfg.server.trim_end_matches('/'),
+        topic.trim_matches('/')
+    );
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .build()
+        .map_err(|e| e.to_string())?;
+    client
+        .post(&url)
+        .header("Title", "JubitMind test ping")
+        .header("Priority", "default")
+        .header("Tags", "white_check_mark")
+        .body("jubit up --ntfy-test: phone alerts are wired.")
+        .send()
+        .map_err(|e| format!("ntfy test ping failed: {e}"))?;
+    Ok(format!("Sent ntfy test ping to {url}"))
+}
+
 fn send_ntfy(cfg: &NotifyConfig, topic: &str, status: &StatusFile) -> Result<(), String> {
     let url = format!(
         "{}/{}",
