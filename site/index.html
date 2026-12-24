@@ -222,6 +222,10 @@
           One ~2 MB Rust binary, a zero-port-forward Tailscale phone cockpit, and strict git worktree lane isolation. Your Claude, Codex, Grok Build, Cursor, Antigravity, and OpenCode sessions never leave your own hardware.
         </p>
 
+        <div class="nav" style="margin-bottom: 10px">
+          <button class="btn primary" id="os-unix" type="button">macOS / Linux / WSL</button>
+          <button class="btn" id="os-win" type="button">Windows PowerShell</button>
+        </div>
         <div class="install-box">
           <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh</code>
           <button class="copy-btn" id="copy-btn" type="button">Copy</button>
@@ -360,6 +364,19 @@
           root.appendChild(card);
         }
       }
+
+      const unixCmd = "curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh";
+      const winCmd = "irm https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.ps1 | iex";
+      document.getElementById("os-unix").addEventListener("click", () => {
+        document.getElementById("install-cmd").textContent = unixCmd;
+        document.getElementById("os-unix").classList.add("primary");
+        document.getElementById("os-win").classList.remove("primary");
+      });
+      document.getElementById("os-win").addEventListener("click", () => {
+        document.getElementById("install-cmd").textContent = winCmd;
+        document.getElementById("os-win").classList.add("primary");
+        document.getElementById("os-unix").classList.remove("primary");
+      });
 
       document.getElementById("copy-btn").addEventListener("click", async () => {
         const text = document.getElementById("install-cmd").textContent;
