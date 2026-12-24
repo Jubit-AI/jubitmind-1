@@ -5,7 +5,8 @@ use jubit::serve::{router, AppState};
 use jubit::vibe::{write_status, AgentState, StatusFile};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
 use tower::ServiceExt;
 
 fn fixture_root() -> tempfile::TempDir {
@@ -41,16 +42,61 @@ fn app(root: &Path) -> axum::Router {
     })
 }
 
+fn tmux_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+fn unique_session(prefix: &str) -> String {
+    static SEQ: AtomicU64 = AtomicU64::new(1);
+    format!(
+        "{prefix}-{}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+fn tmux_output(args: &[&str]) -> std::io::Result<std::process::Output> {
+    jubit::doctor::command_for("tmux").args(args).output()
+}
+
+fn kill_tmux_session(session: &str) {
+    let _ = tmux_output(&["kill-session", "-t", session]);
+}
+
+fn start_tmux_session(session: &str, command: &[&str]) -> Result<(), String> {
+    let mut last_err = String::from("tmux new-session failed");
+    for attempt in 0..10 {
+        let mut args = vec!["new-session", "-d", "-s", session];
+        args.extend_from_slice(command);
+        match tmux_output(&args) {
+            Ok(output) if output.status.success() => return Ok(()),
+            Ok(output) => {
+                last_err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                if last_err.is_empty() {
+                    last_err = format!("tmux new-session exited {}", output.status);
+                }
+                if last_err.contains("duplicate session") {
+                    kill_tmux_session(session);
+                }
+            }
+            Err(err) => {
+                last_err = err.to_string();
+                if err.kind() == std::io::ErrorKind::NotFound {
+                    return Err(last_err);
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40 * (attempt as u64 + 1)));
+    }
+    Err(last_err)
+}
+
 fn tmux_can_start_session() -> bool {
-    let session = format!("jubit-probe-{}", std::process::id());
-    let started = Command::new("tmux")
-        .args(["new-session", "-d", "-s", &session])
-        .status();
-    let ok = started.map(|s| s.success()).unwrap_or(false);
+    let session = unique_session("jubit-probe");
+    let ok = start_tmux_session(&session, &[]).is_ok();
     if ok {
-        let _ = Command::new("tmux")
-            .args(["kill-session", "-t", &session])
-            .status();
+        kill_tmux_session(&session);
     }
     ok
 }
@@ -124,20 +170,20 @@ async fn status_returns_three_worktrees() {
 
 #[tokio::test]
 async fn reply_sends_tmux_and_marks_working() {
+    let _guard = tmux_lock().lock().await;
     if skip_without_tmux() {
         return;
     }
     let root = fixture_root();
-    let session = format!("jubit-hud-reply-{}", std::process::id());
+    let session = unique_session("jubit-hud-reply");
     let dir = root.path().join("wt-hud");
     let mut status = jubit::vibe::read_status(&dir).unwrap();
     status.tmux_session = session.clone();
     jubit::vibe::write_status(&dir, &status).unwrap();
-    let started = Command::new("tmux")
-        .args(["new-session", "-d", "-s", &session, "cat"])
-        .status()
-        .unwrap();
-    assert!(started.success(), "tmux new-session failed");
+    let hold = pane_hold_command();
+    start_tmux_session(&session, &hold).unwrap_or_else(|err| {
+        panic!("tmux new-session failed: {err}");
+    });
 
     let response = app(root.path())
         .oneshot(
@@ -150,9 +196,7 @@ async fn reply_sends_tmux_and_marks_working() {
         )
         .await
         .unwrap();
-    let _ = Command::new("tmux")
-        .args(["kill-session", "-t", &session])
-        .status();
+    kill_tmux_session(&session);
     assert_eq!(response.status(), StatusCode::OK);
     let status = jubit::vibe::read_status(&dir).unwrap();
     assert_eq!(status.state, AgentState::Working);
@@ -175,30 +219,21 @@ async fn cockpit_html_is_embedded() {
 
 #[tokio::test]
 async fn logs_returns_tmux_pane_text() {
+    let _guard = tmux_lock().lock().await;
     if skip_without_tmux() {
         return;
     }
     let root = fixture_root();
-    let session = format!("jubit-hud-{}", std::process::id());
+    let session = unique_session("jubit-hud");
     let dir = root.path().join("wt-hud");
     let mut status = jubit::vibe::read_status(&dir).unwrap();
     status.tmux_session = session.clone();
     jubit::vibe::write_status(&dir, &status).unwrap();
 
     let hold = pane_hold_command();
-    let started = Command::new("tmux")
-        .args([
-            "new-session",
-            "-d",
-            "-s",
-            &session,
-            hold[0],
-            hold[1],
-            hold[2],
-        ])
-        .status()
-        .unwrap();
-    assert!(started.success(), "tmux new-session failed");
+    start_tmux_session(&session, &hold).unwrap_or_else(|err| {
+        panic!("tmux new-session failed: {err}");
+    });
     std::thread::sleep(std::time::Duration::from_millis(200));
 
     let response = app(root.path())
@@ -210,9 +245,7 @@ async fn logs_returns_tmux_pane_text() {
         )
         .await
         .unwrap();
-    let _ = Command::new("tmux")
-        .args(["kill-session", "-t", &session])
-        .status();
+    kill_tmux_session(&session);
     assert_eq!(response.status(), StatusCode::OK);
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
@@ -228,7 +261,7 @@ async fn logs_fallback_when_tmux_missing() {
     let root = fixture_root();
     let dir = root.path().join("wt-hud");
     let mut status = jubit::vibe::read_status(&dir).unwrap();
-    status.tmux_session = format!("jubit-missing-{}", std::process::id());
+    status.tmux_session = unique_session("jubit-missing");
     jubit::vibe::write_status(&dir, &status).unwrap();
 
     let response = app(root.path())
