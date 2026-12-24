@@ -1,12 +1,13 @@
+use crate::doctor::command_for;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub fn session_name(task: &str) -> String {
     format!("jubit-{task}")
 }
 
 pub fn has_session(name: &str) -> bool {
-    Command::new("tmux")
+    command_for("tmux")
         .args(["has-session", "-t", name])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -19,7 +20,7 @@ pub fn start_detached(session: &str, cwd: &Path, command: &str) -> Result<(), St
     if has_session(session) {
         return Ok(());
     }
-    let status = Command::new("tmux")
+    let status = command_for("tmux")
         .args([
             "new-session",
             "-d",
@@ -45,7 +46,7 @@ pub fn capture_pane(session: &str, lines: usize) -> Result<String, String> {
         ));
     }
     let start = format!("-{}", lines.max(1));
-    let output = Command::new("tmux")
+    let output = command_for("tmux")
         .args(["capture-pane", "-p", "-t", session, "-S", &start])
         .output()
         .map_err(|e| format!("tmux capture-pane failed: {e}"))?;
@@ -72,14 +73,14 @@ pub fn send_reply(session: &str, message: &str) -> Result<(), String> {
     if !has_session(session) {
         return Err(format!("tmux session '{session}' is not running"));
     }
-    let status = Command::new("tmux")
+    let status = command_for("tmux")
         .args(["send-keys", "-t", session, "-l", "--", message])
         .status()
         .map_err(|e| format!("tmux send-keys failed: {e}"))?;
     if !status.success() {
         return Err(format!("could not type into tmux session {session}"));
     }
-    let enter = Command::new("tmux")
+    let enter = command_for("tmux")
         .args(["send-keys", "-t", session, "Enter"])
         .status()
         .map_err(|e| format!("tmux send-keys Enter failed: {e}"))?;

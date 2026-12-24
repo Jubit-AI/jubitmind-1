@@ -196,11 +196,43 @@ If Clash, WARP, Screen Time, or a corporate VPN is running, follow [`VPN-AND-NET
 
 ## Step 3 — Install `jubit`, init the repo, open the cockpit (5 minutes)
 
-Do this **inside Ubuntu on the RTX PC** (or over `ssh rtx-wsl`).
+You can install `jubit` on Windows, Mac, or Ubuntu. Heavy agents still run in Ubuntu on the RTX PC (or over `ssh rtx-wsl`). The packed downloads below are the fastest way to set up a local Windows PC or Mac.
 
 ### 3.1 Install the binary
 
-No Rust required:
+No Rust required.
+
+**Windows — packed zip**
+
+1. Download `jubit-v*-x86_64-pc-windows-msvc.zip` from [GitHub Releases](https://github.com/M1zwell/jubitmind/releases/latest).
+2. Unzip it.
+3. Double-click `1-Check-Setup.bat` (read-only `jubit doctor` plus the Windows / WSL `--check`).
+4. Double-click `2-Apply-Setup.bat`, type `YES`, and approve Administrator if asked.
+5. Double-click `3-Start-JubitMind.bat` to run `jubit init` when needed, then `jubit up`.
+
+**Windows — one-line PowerShell installer**
+
+```powershell
+irm https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.ps1 | iex
+```
+
+The installer verifies the SHA-256 checksum, extracts to `%LOCALAPPDATA%\Programs\JubitMind`, and adds that folder to your User `PATH` if needed. Then open a new terminal:
+
+```powershell
+jubit doctor
+jubit init
+jubit up
+```
+
+Dry-run: `.\install.ps1 -Check`. Pin a version: `.\install.ps1 -Version v1.3.0`.
+
+**macOS — packed tarball**
+
+1. Download `jubit-v*-aarch64-apple-darwin.tar.gz` (Apple Silicon) or `jubit-v*-x86_64-apple-darwin.tar.gz` (Intel).
+2. Unpack it. If macOS blocks the first launch, right-click the `.command` file and choose **Open**.
+3. Double-click `1-Check-Setup.command`, then `2-Apply-Setup.command` (type `YES`), then `3-Start-JubitMind.command`.
+
+**macOS / Linux / WSL — one-line installer**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh

@@ -21,3 +21,17 @@ jobs:
         run: cargo test
       - name: Release build
         run: cargo build --release
+      - name: Shell syntax
+        run: |
+          bash -n install.sh
+          bash -n launchers/macos/*.command
+
+  rust-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        run: cargo test
+      - name: Release build
+        run: cargo build --release

@@ -23,6 +23,8 @@ jobs:
             os: macos-latest
           - target: x86_64-apple-darwin
             os: macos-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +39,7 @@ jobs:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
         run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Check architecture
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
@@ -49,25 +52,78 @@ jobs:
             x86_64-apple-darwin) file "$BIN" | grep -Eq 'x86_64|x86-64' ;;
             *) echo "unexpected target ${{ matrix.target }}" >&2; exit 1 ;;
           esac
-      - name: Package
+      - name: Check Windows architecture
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $bin = "target/${{ matrix.target }}/release/jubit.exe"
+          if (-not (Test-Path $bin)) { throw "missing $bin" }
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $bin))
+          if ($bytes.Length -lt 64 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            throw "jubit.exe is not a PE binary"
+          }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($machine -ne 0x8664) {
+            throw ("unexpected PE machine 0x{0:X4}" -f $machine)
+          }
+      - name: Package Unix
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME}"
           NAME="jubit-${VERSION}-${{ matrix.target }}"
-          mkdir -p "dist/${NAME}"
+          mkdir -p "dist/${NAME}/docs"
           cp "target/${{ matrix.target }}/release/jubit" "dist/${NAME}/jubit"
+          chmod 755 "dist/${NAME}/jubit"
           cp README.md LICENSE NOTICE TRADEMARKS.md "dist/${NAME}/"
+          cp docs/START-HERE.md docs/START-HERE.zh-CN.md "dist/${NAME}/docs/"
+          cp -R vibe-mesh-setup "dist/${NAME}/"
+          case "${{ matrix.target }}" in
+            *-apple-darwin)
+              cp install.sh "dist/${NAME}/"
+              chmod 755 "dist/${NAME}/install.sh"
+              cp launchers/macos/*.command "dist/${NAME}/"
+              chmod 755 "dist/${NAME}/"*.command
+              ;;
+          esac
           tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
           if command -v sha256sum >/dev/null 2>&1; then
             sha256sum "dist/${NAME}.tar.gz" | awk '{print $1"  "$2}' > "dist/${NAME}.tar.gz.sha256"
           else
             shasum -a 256 "dist/${NAME}.tar.gz" | awk '{print $1"  "$2}' > "dist/${NAME}.tar.gz.sha256"
           fi
+          listing=$(tar -tzf "dist/${NAME}.tar.gz")
+          echo "$listing" | grep -Eq "^${NAME}/jubit$"
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:GITHUB_REF_NAME
+          $target = "${{ matrix.target }}"
+          $name = "jubit-$version-$target"
+          $root = Join-Path "dist" $name
+          New-Item -ItemType Directory -Force -Path (Join-Path $root "docs") | Out-Null
+          Copy-Item "target/$target/release/jubit.exe" (Join-Path $root "jubit.exe")
+          Copy-Item install.ps1, README.md, LICENSE, NOTICE, TRADEMARKS.md $root
+          Copy-Item -Recurse vibe-mesh-setup (Join-Path $root "vibe-mesh-setup")
+          Copy-Item docs/START-HERE.md, docs/START-HERE.zh-CN.md (Join-Path $root "docs")
+          Copy-Item launchers/windows/*.bat $root
+          $zip = "dist/$name.zip"
+          if (Test-Path $zip) { Remove-Item $zip }
+          Compress-Archive -Path $root -DestinationPath $zip
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $shaPath = "$zip.sha256"
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) $shaPath), "$hash  $name.zip`n")
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
-          path: dist/jubit-*.tar.gz*
+          path: |
+            dist/jubit-*.tar.gz*
+            dist/jubit-*.zip*
 
   publish:
     needs: build

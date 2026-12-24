@@ -7,6 +7,7 @@ use crate::roster::{all_agent_clis, HELPER_CLIS};
 use crate::status::{default_scan_roots, discover};
 use serde::Serialize;
 use std::env;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[derive(Debug, Clone, Serialize)]
@@ -277,15 +278,73 @@ pub fn render_human(report: &DoctorReport) -> String {
 }
 
 pub fn which(bin: &str) -> bool {
-    Command::new("sh")
-        .args(["-c", &format!("command -v {bin} >/dev/null 2>&1")])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+    resolve_bin(bin).is_some()
+}
+
+pub fn command_for(bin: &str) -> Command {
+    match resolve_bin(bin) {
+        Some(path) => Command::new(path),
+        None => Command::new(bin),
+    }
+}
+
+fn resolve_bin(bin: &str) -> Option<PathBuf> {
+    let candidate = Path::new(bin);
+    if candidate.components().count() > 1 {
+        return existing_bin(candidate);
+    }
+    let path = env::var_os("PATH")?;
+    for dir in env::split_paths(&path) {
+        if let Some(found) = existing_bin(&dir.join(bin)) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn existing_bin(path: &Path) -> Option<PathBuf> {
+    if is_executable_file(path) {
+        return Some(path.to_path_buf());
+    }
+    #[cfg(windows)]
+    {
+        if path.extension().is_some() {
+            return None;
+        }
+        let pathext = env::var_os("PATHEXT").unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into());
+        for ext in env::split_paths(&pathext) {
+            let ext = ext.to_string_lossy();
+            let ext = ext.trim().trim_start_matches('.');
+            if ext.is_empty() {
+                continue;
+            }
+            let with_ext = path.with_extension(ext);
+            if is_executable_file(&with_ext) {
+                return Some(with_ext);
+            }
+        }
+    }
+    None
+}
+
+fn is_executable_file(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        path.is_file()
+            && path
+                .metadata()
+                .map(|meta| meta.permissions().mode() & 0o111 != 0)
+                .unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        path.is_file()
+    }
 }
 
 pub fn first_line_of(bin: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(bin).args(args).output().ok()?;
+    let output = command_for(bin).args(args).output().ok()?;
     if !output.status.success() && output.stdout.is_empty() {
         return None;
     }
@@ -309,7 +368,7 @@ pub fn tailscale_ipv4() -> Option<String> {
 }
 
 pub fn tailscale_dns_name() -> Option<String> {
-    let output = Command::new("tailscale")
+    let output = command_for("tailscale")
         .args(["status", "--json"])
         .output()
         .ok()?;
@@ -393,5 +452,11 @@ mod tests {
             .any(|w| w.contains("unset ANTHROPIC_API_KEY")));
         assert!(warnings.iter().any(|w| w.contains("unset OPENAI_API_KEY")));
         assert!(warnings.iter().any(|w| w.contains("unset XAI_API_KEY")));
+    }
+
+    #[test]
+    fn which_finds_git_on_path() {
+        assert!(which("git"), "git should be discoverable on PATH");
+        assert!(!which("jubit-definitely-missing-binary-xyz"));
     }
 }

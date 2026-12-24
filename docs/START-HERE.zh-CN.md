@@ -221,11 +221,43 @@ Mac 安装脚本在 `--apply` 时还会写入：
 
 ## 第 3 步 — 安装 `jubit`、初始化仓库、打开驾驶舱（5 分钟）
 
-请在 **RTX 主机的 Ubuntu** 里做（或通过 `ssh rtx-wsl`）。
+`jubit` 可以装在 Windows、Mac 或 Ubuntu 上。重活助手仍在 RTX 主机的 Ubuntu 里跑（或通过 `ssh rtx-wsl`）。下面的打包下载是在本机 Windows 或 Mac 上最快的安装方式。
 
 ### 3.1 安装程序
 
-不需要先装 Rust：
+不需要先装 Rust。
+
+**Windows — 打包 zip**
+
+1. 从 [GitHub Releases](https://github.com/M1zwell/jubitmind/releases/latest) 下载 `jubit-v*-x86_64-pc-windows-msvc.zip`。
+2. 解压。
+3. 双击 `1-Check-Setup.bat`（只读：`jubit doctor` 加上 Windows / WSL 的 `--check`）。
+4. 双击 `2-Apply-Setup.bat`，输入 `YES`，如有需要请批准管理员权限。
+5. 双击 `3-Start-JubitMind.bat`：必要时运行 `jubit init`，然后 `jubit up`。
+
+**Windows — 一行 PowerShell 安装**
+
+```powershell
+irm https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.ps1 | iex
+```
+
+安装器会校验 SHA-256，解压到 `%LOCALAPPDATA%\Programs\JubitMind`，并在需要时把该目录加入用户 `PATH`。然后打开新的终端：
+
+```powershell
+jubit doctor
+jubit init
+jubit up
+```
+
+只检查：`.\install.ps1 -Check`。指定版本：`.\install.ps1 -Version v1.3.0`。
+
+**macOS — 打包 tar**
+
+1. Apple Silicon 下载 `jubit-v*-aarch64-apple-darwin.tar.gz`，Intel 下载 `jubit-v*-x86_64-apple-darwin.tar.gz`。
+2. 解开。如果 macOS 拦截第一次启动，请右键 `.command` 文件并选择 **打开**。
+3. 依次双击 `1-Check-Setup.command`、`2-Apply-Setup.command`（输入 `YES`）、`3-Start-JubitMind.command`。
+
+**macOS / Linux / WSL — 一行安装**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/M1zwell/jubitmind/main/install.sh | sh

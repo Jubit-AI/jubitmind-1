@@ -134,8 +134,16 @@ pub fn create_worktree(req: &WtRequest) -> Result<PathBuf, String> {
         .map(|c| c.project.setup_cmd.trim())
         .filter(|s| !s.is_empty())
     {
-        let ran = Command::new("sh")
-            .args(["-c", setup_cmd])
+        let mut cmd = if cfg!(windows) {
+            let mut c = Command::new("cmd");
+            c.args(["/C", setup_cmd]);
+            c
+        } else {
+            let mut c = Command::new("sh");
+            c.args(["-c", setup_cmd]);
+            c
+        };
+        let ran = cmd
             .current_dir(&dest)
             .status()
             .map_err(|e| format!("project.setup_cmd failed to start: {e}"))?;
