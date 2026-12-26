@@ -129,6 +129,32 @@ pub fn create_worktree(req: &WtRequest) -> Result<PathBuf, String> {
     );
     write_status(&dest, &status)?;
 
+    if let Some(setup_cmd) = cfg
+        .as_ref()
+        .map(|c| c.project.setup_cmd.trim())
+        .filter(|s| !s.is_empty())
+    {
+        let mut cmd = if cfg!(windows) {
+            let mut c = Command::new("cmd");
+            c.args(["/C", setup_cmd]);
+            c
+        } else {
+            let mut c = Command::new("sh");
+            c.args(["-c", setup_cmd]);
+            c
+        };
+        let ran = cmd
+            .current_dir(&dest)
+            .status()
+            .map_err(|e| format!("project.setup_cmd failed to start: {e}"))?;
+        if !ran.success() {
+            return Err(format!(
+                "project.setup_cmd failed in {}: {setup_cmd}",
+                dest.display()
+            ));
+        }
+    }
+
     if req.launch {
         start_detached(&session, &dest, &agent_command(&agent))?;
     }

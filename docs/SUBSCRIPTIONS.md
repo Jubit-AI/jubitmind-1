@@ -35,14 +35,15 @@ Subscription CLIs look at environment variables **before** they look at your log
 | `ANTHROPIC_API_KEY` | Claude Code bills Anthropic API rates, even if you are on Pro/Max/Ultra. |
 | `OPENAI_API_KEY` / `CODEX_API_KEY` | Codex can leave the ChatGPT plan and bill the API. |
 | `XAI_API_KEY` | Grok Build can bill the xAI API instead of your Grok login. |
+| `CURSOR_API_KEY` | Cursor Agent CLI can bypass your Cursor subscription session. |
 
-`jubit doctor` and `jubit up` warn when `ANTHROPIC_API_KEY` is exported. Unset it:
+`jubit doctor` and `jubit up` warn whenever any of those five variables is exported. Unset them:
 
 ```bash
-unset ANTHROPIC_API_KEY
+unset ANTHROPIC_API_KEY OPENAI_API_KEY CODEX_API_KEY XAI_API_KEY CURSOR_API_KEY
 ```
 
-Remove the same line from `~/.bashrc`, `~/.profile`, and any `.env` the agents inherit.
+Remove the same exports from `~/.bashrc`, `~/.zshrc`, `~/.profile`, and any `.env` the agents inherit.
 
 ---
 

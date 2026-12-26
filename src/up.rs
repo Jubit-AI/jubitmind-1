@@ -1,7 +1,7 @@
-use crate::doctor::{is_wsl, tailscale_dns_name, tailscale_ipv4};
+use crate::doctor::{is_wsl, subscription_key_warnings, tailscale_dns_name, tailscale_ipv4};
 use crate::notify::ping_ntfy_test;
 use crate::qr::ascii_qr;
-use crate::serve::run_server;
+use crate::serve::{run_server_with_options, SecurityConfig};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
@@ -9,13 +9,15 @@ pub struct UpRequest {
     pub bind: String,
     pub root: Option<PathBuf>,
     pub ntfy_test: bool,
+    pub allow_lan: bool,
 }
 
 pub fn run_up(req: UpRequest) -> Result<(), String> {
     let banner = preflight(&req)?;
     print!("{banner}");
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
-    rt.block_on(run_server(&req.bind, req.root))
+    let security = SecurityConfig::from_env(req.allow_lan);
+    rt.block_on(run_server_with_options(&req.bind, req.root, security))
 }
 
 pub fn preflight(req: &UpRequest) -> Result<String, String> {
@@ -26,12 +28,15 @@ pub fn preflight(req: &UpRequest) -> Result<String, String> {
     let port = addr.port();
     let mut out = String::from("jubit up\n========\n");
 
-    if std::env::var_os("ANTHROPIC_API_KEY").is_some() {
+    let key_warnings = subscription_key_warnings();
+    if key_warnings.is_empty() {
         out.push_str(
-            "! ANTHROPIC_API_KEY is exported. Claude Code will bill API rates instead of your Pro/Max/Ultra subscription.\n  Run: unset ANTHROPIC_API_KEY\n",
+            "ok  No provider API keys exported (Claude / Codex / Grok / Cursor subscription billing stays intact)\n",
         );
     } else {
-        out.push_str("ok  ANTHROPIC_API_KEY is unset (Claude subscription billing stays intact)\n");
+        for warning in key_warnings {
+            out.push_str(&format!("! {warning}\n"));
+        }
     }
 
     if is_wsl() {
@@ -111,6 +116,7 @@ mod tests {
             bind: "127.0.0.1:7878".into(),
             root: None,
             ntfy_test: false,
+            allow_lan: false,
         })
         .unwrap();
         assert!(banner.contains("http://127.0.0.1:7878"));

@@ -1,6 +1,6 @@
 # JubitMind — 订阅舰队操作系统 + Vibe Mesh 套件
 
-用你已经在付的订阅，同时跑 **8–16 个 AI 编程助手**：Claude Code、Codex CLI、Grok Build、Antigravity（`agy`）、OpenCode。设备可以是 Windows GPU 主机、MacBook、iPad 和两部手机。
+用你已经在付的订阅，同时跑 **8–16 个 AI 编程助手**：Claude Code、Codex CLI、Grok Build、Cursor（`agent`）、Antigravity（`agy`）、OpenCode，以及已在 `PATH` 上的 Copilot / DeepSeek / Hermes / Cline / Kimi / Qwen。
 
 JubitMind 只负责整合。厂商登录留在**你的** Mac、**你的** RTX Ubuntu 或**你的**手机上。这个仓库不保存这些会话。
 
@@ -166,4 +166,4 @@ Claude 注意：
 
 ## 许可证
 
-Apache-2.0。见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[TRADEMARKS.md](TRADEMARKS.md)。
+MIT。见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[TRADEMARKS.md](TRADEMARKS.md)。

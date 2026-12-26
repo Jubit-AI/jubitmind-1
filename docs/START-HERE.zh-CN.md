@@ -85,8 +85,8 @@ nvidia-smi
   - ≥ 30 GB → 24 GB
   - ≥ 15 GB → 10 GB
   - 否则 → 6 GB
-  - 同时写入 `networkingMode=mirrored`、`swapFile=D:\\WSL\\swap.vhdx`
-  - 大缓存放到 `D:\JubuddyAssetFactory\cache\*`
+  - 同时写入 `networkingMode=mirrored`（若存在 `D:` 盘则加上 `swapFile=D:\\WSL\\swap.vhdx`）
+  - 大缓存放到 `D:\JubitVault\cache\*`（单盘电脑则放到 `%LOCALAPPDATA%\JubitVault\cache`）
 - 用 `wsl --install -d Ubuntu-24.04` 安装 Ubuntu 24.04。
 - 如果 Windows 已经装了 Tailscale，会提醒你。
 
@@ -97,12 +97,13 @@ nvidia-smi
 在 Ubuntu 24.04 里：
 
 ```bash
-cd /mnt/c/Users/alex/jubitmind
+git clone https://github.com/M1zwell/jubitmind.git ~/jubitmind
+cd ~/jubitmind
 bash vibe-mesh-setup/scripts/wsl-setup.sh
 bash vibe-mesh-setup/scripts/wsl-setup.sh --apply
 ```
 
-如果你的 Windows 用户名不是 `alex`，改成你的用户名。如果克隆在别处，就 `cd` 到那个目录。脚本默认是只读的 `--check`。确认清单无误后，再加 `--apply` 才会安装软件、写 `~/.tmux.conf`（`set -g allow-passthrough on`，给 Herdr OSC 7501 用）。`--apply` 会安装 `git`、`tmux`、Node 22、Tailscale（仅当 Windows 没有在跑时）、可选的 Herdr，以及 Codex / OpenCode 命令行。
+（如果你已经在 Windows 里克隆到了 `/mnt/c/Users/<你的用户名>/jubitmind`，也可以直接 `cd` 过去。）脚本默认是只读的 `--check`。确认清单无误后，再加 `--apply` 才会安装软件、写 `~/.tmux.conf`（`set -g allow-passthrough on`，给 Herdr OSC 7501 用）。`--apply` 会安装 `git`、`tmux`、Node 22、Tailscale（仅当 Windows 没有在跑时）、可选的 Herdr，以及 Codex / OpenCode 命令行。
 
 再到 Ubuntu 里检查显卡：
 

@@ -34,7 +34,7 @@ Rules:
 | Device | Role | Daily job |
 | --- | --- | --- |
 | **MacBook** | Only daily cockpit | 100% of coding UI, taste checks, diff review, agent steering. Stays cool, silent, light on SSD. |
-| **Windows RTX 3080** | Headless GPU + big-storage vault | Ethernet + AC, never the daily desk. Heavy datasets, many worktrees, CUDA, Blender, Playwright. |
+| **Windows RTX PC** | Headless GPU + big-storage vault | Ethernet + AC, never the daily desk. Heavy datasets, many worktrees, CUDA, 3D tools, Playwright. |
 | **iPad mini** | Radar | Second screen at the desk; away from the desk, glance at Blocked / Ready. |
 | **iPhone A** | Voice commander | Blocked / PR Ready only. Dictate a 1-sentence A/B answer. |
 | **iPhone B** | Live QA glass | Safari preview, for example `http://rtx-wsl:8082`. |
@@ -42,7 +42,7 @@ Rules:
 ```mermaid
 flowchart TB
   Mac["MacBook<br/>daily cockpit"]
-  RTX["RTX 3080 + WSL2<br/>headless GPU + vault"]
+  RTX["Windows RTX + WSL2<br/>headless GPU + vault"]
   iPad["iPad mini<br/>radar"]
   PhoneA["iPhone A<br/>approve and go"]
   PhoneB["iPhone B<br/>live QA glass"]
@@ -66,7 +66,7 @@ Set the Windows PC to never sleep on AC power. Install WSL2 Ubuntu 24.04 with th
 
 1. On `rtx-wsl`: `sudo tailscale up --ssh` **only if** Windows is not already running Tailscale. One machine, one Tailscale.
 2. Install Herdr Core on `rtx-wsl`. Open the Herdr app on the MacBook.
-3. Spawn heavy Codex / Grok Build worktrees, `tsc --noEmit` (4 GB Node heap), and 4-shard Playwright on `rtx-wsl` tabs inside the Mac Herdr window.
+3. Spawn heavy Codex / Grok Build worktrees, `tsc --noEmit` (4 GB Node heap), and parallel Playwright shards on `rtx-wsl` tabs inside the Mac Herdr window.
 4. Closing the Mac lid does not kill those tmux sessions. Herdr / JubitMind chime when an agent is Blocked or Ready.
 
 From the Mac:
@@ -88,7 +88,7 @@ Default is `--check` (prints the SSH plan). `--apply` creates the worktree on `r
 
 ### 2. Editor and previews — Grok Build / Cursor Remote-SSH
 
-Point Remote-SSH at `rtx-wsl` for disk-heavy repos (tile sets, Blender/GNM assets, multi-worktree games). The Mac keeps trackpad, shortcuts, and UI. `node_modules`, `.venv`, and port `:8082` live on the PC’s RAM and NVMe.
+Point Remote-SSH at `rtx-wsl` for disk-heavy repos (large datasets, 3D assets, monorepos, multi-worktree apps). The Mac keeps trackpad, shortcuts, and UI. `node_modules`, `.venv`, and port `:8082` live on the PC’s RAM and NVMe.
 
 `~/.ssh/config.d/jubit-fleet.conf` already forwards the preview port:
 
@@ -100,11 +100,11 @@ After `ssh rtx-wsl`, open `http://127.0.0.1:8082` on the Mac.
 
 ### 3. Storage vault and rare GUI 3D — Finder SMB + Sunshine / Moonlight
 
-Keep big files on the Windows PC: GNM weights, LandsD HK 3DPN/DEMs, `.blend` masters, `.mp4` renders, Hugging Face / torch caches under `D:\JubuddyAssetFactory\cache\*`.
+Keep big files on the Windows PC: local model weights, GIS/3D datasets, `.blend` masters, `.mp4` renders, and Hugging Face / PyTorch caches under `D:\JubitVault\cache\*`.
 
 On the Mac: Finder → Go → Connect to Server → `smb://rtx-pc/jubit-vault`
 
-For the rare Blender 5.2 or Unity GUI check, open Moonlight on the Mac, paired to Sunshine on Windows, over Tailscale. End the stream when the eyeball check is done so the GPU returns to CUDA / Playwright.
+For a rare Blender or Unity GUI check, open Moonlight on the Mac, paired to Sunshine on Windows, over Tailscale. End the stream when the eyeball check is done so the GPU returns to CUDA / Playwright.
 
 Add a GL.iNet Comet KVM or a Wake-on-LAN plug only if you want remote reboot insurance. See [`MOBILE-AND-REMOTE.md`](MOBILE-AND-REMOTE.md).
 
@@ -114,8 +114,8 @@ Add a GL.iNet Comet KVM or a Wake-on-LAN plug only if you want remote reboot ins
 
 | From MacBook | Primary role | Where compute runs |
 | --- | --- | --- |
-| **Grok Build (Cursor) Desktop** | Fast UI / Three.js / CSS, visual diff review, launching a few Cloud Agents | Grok Cloud VMs + `rtx-wsl` via Remote-SSH |
-| **ChatGPT Codex (Herdr + web)** | Heavy background logic, Python/Rust, GNM/Blender scripts, parallel unit-test waves | 2–4 Codex CLI worktrees on `rtx-wsl` + Codex Cloud tasks |
+| **Grok Build (Cursor) Desktop** | Fast UI / WebGL / CSS, visual diff review, launching Cloud Agents | Grok Cloud VMs + `rtx-wsl` via Remote-SSH |
+| **ChatGPT Codex (Herdr + web)** | Heavy background logic, Python/Rust, data/3D scripts, parallel unit-test waves | 2–4 Codex CLI worktrees on `rtx-wsl` + Codex Cloud tasks |
 | **Antigravity (browser tab)** | Multi-repo architect, independent PR/release audits, migrations, promote | Persistent Antigravity Cloud VM |
 
 Sign in to each product on the Mac (or approve device-auth from the Mac). The RTX box runs the CLIs after **you** complete login there. JubitMind only launches whatever is already on `PATH`.
@@ -128,7 +128,7 @@ Keep terminal clutter off the phones. Over Tailscale, these are enough:
 
 1. **Herdr Mobile / JubitMind cockpit** — push only when a `rtx-wsl` or Mac agent is Blocked. Tap and reply `1`, or dictate one sentence.
 2. **Grok Build app + ChatGPT (Codex) app** — dictate a 20-second task while out, check status on the iPad, tap Merge/Approve when a PR is Ready.
-3. **GitHub Mobile + Safari** — open a Vercel preview or `http://rtx-wsl:8082` and check 3D framerate, touch HUD, and audio on real iOS glass. iPad mini for bigger diffs; iPhone Duo for pocket approvals.
+3. **GitHub Mobile + Safari** — open a preview deployment or `http://rtx-wsl:8082` and check layout, touch UI, and audio on real iOS glass. iPad mini for bigger diffs; iPhone Duo for pocket approvals.
 
 Notification discipline: **Blocked** and **PR Ready** only. Ignore Working.
 
@@ -152,7 +152,7 @@ Copy from this repo; setup scripts write the same content when you pass `--apply
 
 `.wslconfig` memory cap: 24 GB when the PC has ~32 GB RAM, 48 GB when it has ~64 GB. The Windows setup script sizes this from physical RAM.
 
-Worktrees and `node_modules` stay on the Ubuntu ext4 disk. Bulky caches go to `D:\JubuddyAssetFactory\cache\*`.
+Worktrees and `node_modules` stay on the Ubuntu ext4 disk. Bulky caches go to `D:\JubitVault\cache\*`.
 
 ---
 

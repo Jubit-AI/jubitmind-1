@@ -17,6 +17,8 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
           - target: aarch64-apple-darwin
             os: macos-latest
           - target: x86_64-apple-darwin
@@ -29,8 +31,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Install ARM64 Linux cross-linker
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Check architecture
         if: runner.os != 'Windows'
         shell: bash
@@ -40,6 +47,7 @@ jobs:
           file "$BIN"
           case "${{ matrix.target }}" in
             x86_64-unknown-linux-gnu) file "$BIN" | grep -Eq 'x86-64|x86_64' ;;
+            aarch64-unknown-linux-gnu) file "$BIN" | grep -Eq 'ARM aarch64|aarch64' ;;
             aarch64-apple-darwin) file "$BIN" | grep -Eq 'arm64|aarch64' ;;
             x86_64-apple-darwin) file "$BIN" | grep -Eq 'x86_64|x86-64' ;;
             *) echo "unexpected target ${{ matrix.target }}" >&2; exit 1 ;;
@@ -70,7 +78,7 @@ jobs:
           mkdir -p "dist/${NAME}/docs"
           cp "target/${{ matrix.target }}/release/jubit" "dist/${NAME}/jubit"
           chmod 755 "dist/${NAME}/jubit"
-          cp README.md LICENSE NOTICE "dist/${NAME}/"
+          cp README.md LICENSE NOTICE TRADEMARKS.md "dist/${NAME}/"
           cp docs/START-HERE.md docs/START-HERE.zh-CN.md "dist/${NAME}/docs/"
           cp -R vibe-mesh-setup "dist/${NAME}/"
           case "${{ matrix.target }}" in
@@ -100,7 +108,7 @@ jobs:
           $root = Join-Path "dist" $name
           New-Item -ItemType Directory -Force -Path (Join-Path $root "docs") | Out-Null
           Copy-Item "target/$target/release/jubit.exe" (Join-Path $root "jubit.exe")
-          Copy-Item install.ps1, README.md, LICENSE, NOTICE $root
+          Copy-Item install.ps1, README.md, LICENSE, NOTICE, TRADEMARKS.md $root
           Copy-Item -Recurse vibe-mesh-setup (Join-Path $root "vibe-mesh-setup")
           Copy-Item docs/START-HERE.md, docs/START-HERE.zh-CN.md (Join-Path $root "docs")
           Copy-Item launchers/windows/*.bat $root

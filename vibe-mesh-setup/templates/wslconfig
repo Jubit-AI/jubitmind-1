@@ -10,5 +10,5 @@ swapFile=D:\\WSL\\swap.vhdx
 [experimental]
 autoMemoryReclaim=gradual
 
-# Cache offload (not a .wslconfig key): keep bulky bake / npm / Hugging Face
-# caches on D:\JubuddyAssetFactory\cache\* instead of the Windows system disk.
+# Cache offload (not a .wslconfig key): keep bulky build / npm / Hugging Face
+# caches on a secondary disk such as D:\JubitVault\cache\* instead of C:.

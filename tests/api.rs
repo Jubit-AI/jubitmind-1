@@ -299,3 +299,86 @@ async fn cockpit_js_has_peek_logs_toggle() {
     assert!(js.contains("Peek Logs"));
     assert!(js.contains("/api/logs/"));
 }
+
+#[tokio::test]
+async fn security_layer_blocks_untrusted_lan_cross_origin_and_missing_token() {
+    use axum::extract::ConnectInfo;
+    use jubit::serve::{router_with_security, SecurityConfig};
+    use std::net::SocketAddr;
+
+    let root = fixture_root();
+    let (tx, _) = tokio::sync::broadcast::channel(8);
+    let state = AppState {
+        roots: vec![root.path().to_path_buf()],
+        tx,
+    };
+
+    // 1. LAN IP rejected when allow_lan = false, accepted for Tailscale 100.64.x.y
+    let lan_peer: SocketAddr = "192.168.1.77:51234".parse().unwrap();
+    let mut lan_req = Request::builder()
+        .uri("/api/status")
+        .body(Body::empty())
+        .unwrap();
+    lan_req.extensions_mut().insert(ConnectInfo(lan_peer));
+    let lan_res = router_with_security(state.clone(), SecurityConfig::default())
+        .oneshot(lan_req)
+        .await
+        .unwrap();
+    assert_eq!(lan_res.status(), StatusCode::FORBIDDEN);
+
+    let ts_peer: SocketAddr = "100.64.10.20:51234".parse().unwrap();
+    let mut ts_req = Request::builder()
+        .uri("/api/status")
+        .body(Body::empty())
+        .unwrap();
+    ts_req.extensions_mut().insert(ConnectInfo(ts_peer));
+    let ts_res = router_with_security(state.clone(), SecurityConfig::default())
+        .oneshot(ts_req)
+        .await
+        .unwrap();
+    assert_eq!(ts_res.status(), StatusCode::OK);
+
+    // 2. Cross-origin POST rejected with 403
+    let csrf_res = router_with_security(state.clone(), SecurityConfig::default())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/reply/hud")
+                .header("host", "127.0.0.1:7878")
+                .header("origin", "https://attacker.example")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"message":"rm -rf"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(csrf_res.status(), StatusCode::FORBIDDEN);
+
+    // 3. Optional token enforced on /api/status while /api/health stays public
+    let secured = SecurityConfig {
+        allow_lan: false,
+        token: Some("top-secret-pin".into()),
+    };
+    let unauth = router_with_security(state.clone(), secured.clone())
+        .oneshot(
+            Request::builder()
+                .uri("/api/status")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unauth.status(), StatusCode::UNAUTHORIZED);
+
+    let authed = router_with_security(state, secured)
+        .oneshot(
+            Request::builder()
+                .uri("/api/status")
+                .header("x-jubit-token", "top-secret-pin")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(authed.status(), StatusCode::OK);
+}

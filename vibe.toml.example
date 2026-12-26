@@ -4,6 +4,8 @@
 [project]
 name = "my-app"
 preview_url = "http://127.0.0.1:3000"
+# Optional command run inside each new worktree before the agent starts:
+# setup_cmd = "pnpm install --frozen-lockfile --prefer-offline"
 
 [notify]
 provider = "ntfy"          # "ntfy" | "none"
